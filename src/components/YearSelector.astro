@@ -2,7 +2,8 @@
 const { id = 'year-select', year, years } = Astro.props;
 ---
 
-<section class="w-full max-w-56">
+<section class="w-full max-w-[14rem]">
+  <label for={id} class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600">Año</label>
   <div class="relative mt-2">
     <select
       id={id}
@@ -10,7 +11,7 @@ const { id = 'year-select', year, years } = Astro.props;
       aria-label="Año de emergencias"
     >
       {years.map((item: string) => (
-        <option value={item} selected={item === year}>{item}</option>
+        <option value={item} selected={String(item) === String(year)}>{item}</option>
       ))}
     </select>
 

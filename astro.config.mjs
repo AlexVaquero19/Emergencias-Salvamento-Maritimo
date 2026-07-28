@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
-  site: 'https://datos.salvamentomaritimo.es',
+  output: 'static',
+  site: 'https://username.github.io/maritimo-emergencias',
 });

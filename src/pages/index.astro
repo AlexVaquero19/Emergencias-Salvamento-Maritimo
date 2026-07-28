@@ -3,7 +3,8 @@ import PageLayout from '../components/PageLayout.astro';
 import EmergencyMap from '../components/EmergencyMap.astro';
 import InfoPanel from '../components/InfoPanel.astro';
 
-const year = 2026;
+const currentYear = new Date().getFullYear();
+const year = currentYear;
 ---
 <PageLayout title="Emergencias Salvamento Marítimo" description="Mapa de España con las ubicaciones de emergencias por año, usando GeoJSON oficial.">
   <div class="">
