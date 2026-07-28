@@ -2,7 +2,7 @@
 import YearSelector from '../components/YearSelector.astro';
 
 const { year, id = 'map' } = Astro.props;
-const apiUrl = `/geojson/EMERGENCIAS_${year}.geojson`;
+const apiUrl = `geojson/EMERGENCIAS_${year}.geojson`;
 const currentYear = new Date().getFullYear();
 const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reverse();
 ---
@@ -34,7 +34,7 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
   const spainBounds = [[35.9, -9.6], [43.9, 3.5]];
 
   function buildGeojsonUrl(value) {
-    return `/geojson/EMERGENCIAS_${value}.geojson`;
+    return `geojson/EMERGENCIAS_${value}.geojson`;
   }
 
   async function loadGeoJson(value) {
