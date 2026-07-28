@@ -8,7 +8,7 @@
     "build": "astro build",
     "postbuild": "node scripts/create-nojekyll.js",
     "preview": "astro preview",
-    "deploy": "npm run build && gh-pages -d dist"
+    "deploy": "npm run build && gh-pages -d dist --dotfiles"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.3",
