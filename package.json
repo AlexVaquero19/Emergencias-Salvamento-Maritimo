@@ -6,6 +6,7 @@
     "dev": "astro dev",
     "prebuild": "node scripts/fetch-geojson.js",
     "build": "astro build",
+    "postbuild": "node scripts/create-nojekyll.js",
     "preview": "astro preview",
     "deploy": "npm run build && gh-pages -d dist"
   },
