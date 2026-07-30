@@ -7,14 +7,12 @@
     "prebuild": "node scripts/fetch-geojson.js",
     "build": "astro build",
     "postbuild": "node scripts/create-nojekyll.js",
-    "preview": "astro preview",
-    "deploy": "npm run build && gh-pages -d dist --dotfiles"
+    "preview": "astro preview"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.3",
     "astro": "^7.1.4",
     "autoprefixer": "^10.4.20",
-    "gh-pages": "^6.3.0",
     "postcss": "^8.4.35",
     "tailwindcss": "^4.3.3"
   }
