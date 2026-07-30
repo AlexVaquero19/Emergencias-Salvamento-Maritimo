@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   build-and-deploy:
+    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
 
     steps:
@@ -29,8 +30,17 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Deploy to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./dist
+      - name: Publish built site to docs
+        run: |
+          rm -rf docs
+          mkdir docs
+          cp -a dist/. docs/
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git config --global user.name "github-actions[bot]"
+          git add docs
+          if ! git diff --quiet --cached; then
+            git commit -m "Deploy site to docs folder"
+            git push origin main
+          else
+            echo "No changes to deploy"
+          fi
