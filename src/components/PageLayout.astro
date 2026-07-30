@@ -8,6 +8,13 @@ const { title, description } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <!-- Open Graph / Social -->
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   </head>
@@ -23,7 +30,7 @@ const { title, description } = Astro.props;
       </header>
       <slot />
       <footer class="mt-12 rounded-[28px] border border-slate-200 bg-white/80 p-6 text-sm text-slate-500 shadow-glow backdrop-blur-md">
-        <p>&copy; Alejandro Vaquero Toba<br/> Este dashboard carga los archivos GeoJSON oficiales de emergencias por año y los muestra en un mapa interactivo.</p>
+        <p>&copy; Alejandro Vaquero Toba<br/>Este dashboard muestra las ubicaciones de Emergencias y Rescates de Salvamento Marítimo, cargadas desde los ficheros GeoJSON oficiales. Los datos originales proceden de <a href="https://datos.salvamentomaritimo.es" target="_blank" rel="noreferrer noopener" class="text-sky-600 underline">datos.salvamentomaritimo.es</a>.</p>
       </footer>
     </main>
   </body>

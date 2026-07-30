@@ -17,13 +17,18 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
         <p class="mt-3 text-sm text-slate-600">Explora las ubicaciones de emergencias o rescates en España para el año seleccionado.</p>
       </section>
       <div class="flex gap-4 items-start">
-        <section>
+        <section class="w-[20rem] flex-none">
           <label for="type-select" class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600">Tipo</label>
           <div class="relative mt-2">
             <select id="type-select" class="appearance-none w-full rounded-[1.75rem] border border-slate-300 bg-white px-5 py-3 pr-11 text-sm font-semibold text-slate-900 shadow-sm outline-none transition hover:border-slate-400 focus:border-sky-500 focus:ring-2 focus:ring-sky-200" aria-label="Tipo de datos">
               <option value="EMERGENCIAS" selected>Emergencias</option>
               <option value="RESCATES">Rescates</option>
             </select>
+            <span class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-slate-500">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </span>
           </div>
         </section>
         <YearSelector year={year} years={years} />
@@ -60,8 +65,55 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
   // Tipo por defecto (coincide con lo que está pre-generado en /public/geojson)
   let currentType = 'EMERGENCIAS';
 
+  // Lista de años (cliente): generar 10 años (año actual y 9 anteriores) para evitar inyecciones fallidas
+  const allYears = Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - i).reverse();
+
   function buildGeojsonUrl(value, type = currentType) {
     return `geojson/${type}_${value}.geojson`;
+  }
+
+  async function urlExists(url) {
+    try {
+      const res = await fetch(url, { method: 'HEAD', cache: 'no-cache' });
+      if (res && res.ok) return true;
+    } catch (err) {
+      // HEAD may not be supported by some servers — fallback to GET
+    }
+    try {
+      const res = await fetch(url, { method: 'GET', cache: 'no-cache' });
+      return res.ok;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  async function filterAvailableYearsForType(type) {
+    const available = [];
+    for (const y of allYears) {
+      const url = buildGeojsonUrl(y, type);
+      // Check existence
+      // eslint-disable-next-line no-await-in-loop
+      if (await urlExists(url)) {
+        available.push(y);
+      }
+    }
+    return available;
+  }
+
+  async function updateYearSelectForType(type, preserveValue) {
+    if (!yearSelect) return String(preserveValue || defaultYear);
+    const available = await filterAvailableYearsForType(type);
+    // Rebuild options
+    yearSelect.innerHTML = '';
+    for (const y of available) {
+      const opt = document.createElement('option');
+      opt.value = String(y);
+      opt.textContent = String(y);
+      yearSelect.appendChild(opt);
+    }
+    const sel = (preserveValue && available.includes(Number(preserveValue))) ? String(preserveValue) : (String(available[0] || defaultYear));
+    yearSelect.value = sel;
+    return sel;
   }
 
   async function loadGeoJson(value) {
@@ -186,15 +238,22 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
       }
     });
 
-    typeSelect?.addEventListener('change', (event) => {
+    typeSelect?.addEventListener('change', async (event) => {
       if (event.target instanceof HTMLSelectElement) {
-        // recargar con el mismo año pero nuevo tipo
-        const currentYearValue = yearSelect?.value || defaultYear;
-        loadGeoJson(currentYearValue);
+        // Al cambiar tipo, reconstruir la lista de años disponibles y cargar el primero disponible
+        const preserveYear = yearSelect?.value || defaultYear;
+        const selected = await updateYearSelectForType(event.target.value, preserveYear);
+        loadGeoJson(selected);
       }
     });
 
-    loadGeoJson(defaultYear);
+    // Inicializar años y cargar la capa disponible para el tipo y año por defecto
+    (async () => {
+      const initialType = (typeSelect?.value) || currentType;
+      currentType = initialType;
+      const initialYear = await updateYearSelectForType(currentType, defaultYear);
+      loadGeoJson(initialYear);
+    })();
   }
 
   if (document.readyState === 'loading') {
