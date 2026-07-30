@@ -4,25 +4,38 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const currentYear = new Date().getFullYear();
+// 10 años: año actual y 9 anteriores
 const years = Array.from({ length: 10 }, (_, index) => currentYear - index);
 const outputDir = path.resolve(__dirname, '../public/geojson');
 
-async function fetchYear(year) {
-  const url = `https://datos.salvamentomaritimo.es/files/Emergencias/EMERGENCIAS_${year}.geojson`;
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Failed to fetch ${url}: ${response.status}`);
+const datasets = [
+  { folder: 'Emergencias', prefix: 'EMERGENCIAS' },
+  { folder: 'Rescates', prefix: 'RESCATES' },
+];
+
+async function fetchFile(prefix, folder, year) {
+  const url = `https://datos.salvamentomaritimo.es/files/${folder}/${prefix}_${year}.geojson`;
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`Failed to fetch ${url}: ${res.status}`);
   }
-  const body = await response.text();
-  const targetPath = path.join(outputDir, `EMERGENCIAS_${year}.geojson`);
+  const body = await res.text();
+  const targetPath = path.join(outputDir, `${prefix}_${year}.geojson`);
   await fs.writeFile(targetPath, body, 'utf8');
-  console.log(`Saved ${year} → ${targetPath}`);
+  console.log(`Saved ${prefix}_${year} → ${targetPath}`);
 }
 
 async function main() {
   await fs.mkdir(outputDir, { recursive: true });
-  for (const year of years) {
-    await fetchYear(year);
+  for (const { folder, prefix } of datasets) {
+    for (const year of years) {
+      try {
+        await fetchFile(prefix, folder, year);
+      } catch (err) {
+        // Warn but continue so a missing year for one dataset doesn't break the whole script
+        console.warn(`Warning: could not fetch ${prefix}_${year}: ${err.message}`);
+      }
+    }
   }
 }
 
