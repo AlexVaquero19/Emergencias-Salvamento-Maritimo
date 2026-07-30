@@ -21,3 +21,47 @@
 .leaflet-container {
   font: inherit;
 }
+
+body.map-fullscreen-active .map-fullscreen-wrapper {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  background: #f8fafc;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+}
+
+body.map-fullscreen-active .map-fullscreen-wrapper > :not(.relative) {
+  display: none;
+}
+
+body.map-fullscreen-active .map-fullscreen-wrapper .relative {
+  position: absolute;
+  inset: 0;
+}
+
+body.map-fullscreen-active .map {
+  width: 100%;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  border-radius: 0 !important;
+}
+
+.map-fullscreen-button {
+  position: absolute;
+  right: 1rem;
+  top: 1rem;
+  z-index: 999;
+}
+
+body.map-fullscreen-active .map-fullscreen-button {
+  right: 1rem;
+  top: 1rem;
+}

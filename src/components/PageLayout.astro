@@ -5,14 +5,14 @@ const { title, description } = Astro.props;
 <html lang="es" class="min-h-full bg-slate-50 text-slate-950 antialiased">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   </head>
   <body class="min-h-full bg-slate-50">
-    <main class="mx-auto min-h-screen px-24 py-6">
+    <main class="mx-auto min-h-screen lg:px-24 px-3 py-6">
       <header class="mb-6 overflow-hidden rounded-4xl border border-slate-200 bg-white/90 px-6 py-4 shadow-glow backdrop-blur-md">
         <div class="inline-flex items-center gap-2 rounded-full bg-sky-100 px-4 py-2 text-sm font-semibold text-sky-700">
           <span class="h-2.5 w-2.5 rounded-full bg-sky-500"></span>
