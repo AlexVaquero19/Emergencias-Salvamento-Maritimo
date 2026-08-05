@@ -1,19 +1,3 @@
-export async function getStaticPaths() {
-  const types = ['RESCATES', 'EMERGENCIAS'];
-  const currentYear = new Date().getFullYear();
-  // Generar 10 años: año actual y 9 anteriores, ordenados ascendente (ej: 2017..2026)
-  const years = Array.from({ length: 10 }, (_, i) => currentYear - (9 - i));
-  
-  const paths = [];
-  for (const type of types) {
-    for (const year of years) {
-      paths.push({ params: { type, year: year.toString() } });
-    }
-  }
-  
-  return paths;
-}
-
 export async function GET({ params, request }) {
   try {
     const { type, year } = params;
