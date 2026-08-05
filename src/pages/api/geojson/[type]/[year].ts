@@ -1,3 +1,17 @@
+export async function getStaticPaths() {
+  const types = ['RESCATES', 'EMERGENCIAS'];
+  const years = [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025];
+  
+  const paths = [];
+  for (const type of types) {
+    for (const year of years) {
+      paths.push({ params: { type, year: year.toString() } });
+    }
+  }
+  
+  return paths;
+}
+
 export async function GET({ params, request }) {
   try {
     const { type, year } = params;
