@@ -1,3 +1,5 @@
+export const prerender = false;
+
 export async function GET({ params, request }) {
   try {
     const { type, year } = params;
