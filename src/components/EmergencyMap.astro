@@ -3,7 +3,7 @@ import YearSelector from '../components/YearSelector.astro';
 
 const { year, id = 'map' } = Astro.props;
 const defaultType = 'EMERGENCIAS';
-const apiUrl = `geojson/${defaultType}_${year}.geojson`;
+const apiUrl = `/api/geojson/${defaultType}/${year}`;
 const currentYear = new Date().getFullYear();
 // Usar 10 años: año actual y 9 anteriores (total 10)
 const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reverse();
@@ -20,7 +20,7 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
         <section class="w-[20rem] flex-none">
           <label for="type-select" class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600">Tipo</label>
           <div class="relative mt-2">
-            <select id="type-select" class="appearance-none w-full rounded-[1.75rem] border border-slate-300 bg-white px-5 py-3 pr-11 text-sm font-semibold text-slate-900 shadow-sm outline-none transition hover:border-slate-400 focus:border-sky-500 focus:ring-2 focus:ring-sky-200" aria-label="Tipo de datos">
+            <select id="type-select" class="appearance-none w-full rounded-[1.75rem] border border-slate-300 bg-white px-5 py-3 pr-11 text-sm font-semibold text-slate-900 shadow-sm outline-none transi[...]">
               <option value="EMERGENCIAS" selected>Emergencias</option>
               <option value="RESCATES">Rescates</option>
             </select>
@@ -40,7 +40,7 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
     </div>
   </div>
   <div class="relative">
-    <button id="map-fullscreen-toggle" class="map-fullscreen-button absolute right-4 top-4 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white/95 text-slate-900 shadow-sm transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-400" aria-label="Abrir mapa en pantalla completa">
+    <button id="map-fullscreen-toggle" class="map-fullscreen-button absolute right-4 top-4 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white/95 text-[...]">
       <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M4 9V5h4" />
         <path d="M20 15v4h-4" />
@@ -69,18 +69,18 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
   const allYears = Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - i).reverse();
 
   function buildGeojsonUrl(value, type = currentType) {
-    return `geojson/${type}_${value}.geojson`;
+    return `/api/geojson/${type}/${value}`;
   }
 
   async function urlExists(url) {
     try {
-      const res = await fetch(url, { method: 'HEAD', cache: 'no-cache' });
+      const res = await fetch(url, { method: 'HEAD', cache: 'no-store' });
       if (res && res.ok) return true;
     } catch (err) {
       // HEAD may not be supported by some servers — fallback to GET
     }
     try {
-      const res = await fetch(url, { method: 'GET', cache: 'no-cache' });
+      const res = await fetch(url, { method: 'GET', cache: 'no-store' });
       return res.ok;
     } catch (err) {
       return false;
@@ -130,11 +130,11 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
     if (mapTypeLabel) mapTypeLabel.textContent = `Mapa de ${typeLabel}`;
 
     statusElement.textContent = `Cargando ${typeLabel.toLowerCase()} ${yearValue}...`;
-    geojsonLink.href = url;
+    geojsonLink.href = `/api/geojson/${currentType}/${yearValue}`;
     geojsonLink.textContent = `GeoJSON ${currentType} ${yearValue}`;
 
     try {
-      const response = await fetch(url);
+      const response = await fetch(url, { cache: 'no-store' });
       if (!response.ok) {
         throw new Error(`Error al cargar GeoJSON: ${response.status}`);
       }
