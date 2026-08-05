@@ -1,4 +1,17 @@
-export const prerender = false;
+export async function getStaticPaths() {
+  const currentYear = new Date().getFullYear();
+  const years = Array.from({ length: 10 }, (_, i) => currentYear - i);
+  const types = ['EMERGENCIAS', 'RESCATES'];
+
+  const paths = [];
+  for (const t of types) {
+    for (const y of years) {
+      paths.push({ params: { type: t, year: String(y) } });
+    }
+  }
+
+  return paths;
+}
 
 export async function GET({ params, request }) {
   try {
