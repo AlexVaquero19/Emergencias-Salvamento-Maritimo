@@ -15,12 +15,25 @@ const datasets = [
 
 async function fetchFile(prefix, folder, year) {
   const url = `https://datos.salvamentomaritimo.es/files/${folder}/${prefix}_${year}.geojson`;
-  const res = await fetch(url);
+  const targetPath = path.join(outputDir, `${prefix}_${year}.geojson`);
+
+  // Eliminar el fichero existente antes de descargar para asegurarnos de tener siempre la última versión
+  try {
+    await fs.rm(targetPath, { force: true });
+    // Si había un fichero, ya ha sido eliminado; si no, force:true evita el error
+  } catch (e) {
+    // No fallamos si no se puede eliminar por cualquier razón; seguiremos intentando escribir
+    console.warn(`Aviso: no se pudo eliminar ${targetPath} antes de descargar: ${e.message}`);
+  }
+
+  // Añadimos un query param para evitar caches intermedias y forzar descarga fresca
+  const fetchUrl = `${url}?_=${Date.now()}`;
+  const res = await fetch(fetchUrl, { cache: 'no-store' });
   if (!res.ok) {
     throw new Error(`Failed to fetch ${url}: ${res.status}`);
   }
   const body = await res.text();
-  const targetPath = path.join(outputDir, `${prefix}_${year}.geojson`);
+
   await fs.writeFile(targetPath, body, 'utf8');
   console.log(`Saved ${prefix}_${year} → ${targetPath}`);
 }
