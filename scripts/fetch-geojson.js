@@ -1,10 +1,10 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import https from 'https';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const currentYear = new Date().getFullYear();
-// 10 años: año actual y 9 anteriores
 const years = Array.from({ length: 10 }, (_, index) => currentYear - index);
 const outputDir = path.resolve(__dirname, '../public/geojson');
 
@@ -13,28 +13,37 @@ const datasets = [
   { folder: 'Rescates', prefix: 'RESCATES' },
 ];
 
+function fetchWithHttps(url) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(url, { headers: { 'User-Agent': 'node-fetch-compat' } }, (res) => {
+      const { statusCode } = res;
+      if (statusCode && statusCode >= 400) {
+        res.resume();
+        return reject(new Error(`Request failed with status ${statusCode}`));
+      }
+      const chunks = [];
+      res.on('data', (chunk) => chunks.push(chunk));
+      res.on('end', () => {
+        const body = Buffer.concat(chunks).toString('utf8');
+        resolve({ status: statusCode || 200, body });
+      });
+    });
+    req.on('error', (err) => reject(err));
+    req.setTimeout(30000, () => { req.abort(); reject(new Error('Request timed out')); });
+  });
+}
+
 async function fetchFile(prefix, folder, year) {
   const url = `https://datos.salvamentomaritimo.es/files/${folder}/${prefix}_${year}.geojson`;
   const targetPath = path.join(outputDir, `${prefix}_${year}.geojson`);
-
-  // Eliminar el fichero existente antes de descargar para asegurarnos de tener siempre la última versión
-  try {
-    await fs.rm(targetPath, { force: true });
-    // Si había un fichero, ya ha sido eliminado; si no, force:true evita el error
-  } catch (e) {
-    // No fallamos si no se puede eliminar por cualquier razón; seguiremos intentando escribir
-    console.warn(`Aviso: no se pudo eliminar ${targetPath} antes de descargar: ${e.message}`);
-  }
-
-  // Añadimos un query param para evitar caches intermedias y forzar descarga fresca
+  try { await fs.rm(targetPath, { force: true }); } catch (e) {}
   const fetchUrl = `${url}?_=${Date.now()}`;
-  const res = await fetch(fetchUrl, { cache: 'no-store' });
-  if (!res.ok) {
-    throw new Error(`Failed to fetch ${url}: ${res.status}`);
+  const res = await fetchWithHttps(fetchUrl);
+  if (!res || (res.status && res.status >= 400)) {
+    throw new Error(`Failed to fetch ${url}: ${res ? res.status : 'no-response'}`);
   }
-  const body = await res.text();
-
-  await fs.writeFile(targetPath, body, 'utf8');
+  await fs.mkdir(outputDir, { recursive: true });
+  await fs.writeFile(targetPath, res.body, 'utf8');
   console.log(`Saved ${prefix}_${year} → ${targetPath}`);
 }
 
@@ -45,14 +54,10 @@ async function main() {
       try {
         await fetchFile(prefix, folder, year);
       } catch (err) {
-        // Warn but continue so a missing year for one dataset doesn't break the whole script
         console.warn(`Warning: could not fetch ${prefix}_${year}: ${err.message}`);
       }
     }
   }
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+main().catch((error) => { console.error(error); process.exit(1); });
