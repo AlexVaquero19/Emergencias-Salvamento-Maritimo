@@ -3,7 +3,7 @@ import YearSelector from '../components/YearSelector.astro';
 
 const { year, id = 'map' } = Astro.props;
 const defaultType = 'EMERGENCIAS';
-const apiUrl = `https://datos.salvamentomaritimo.es/files/Emergencias/EMERGENCIAS_${year}.geojson`;
+const apiUrl = `/geojson/EMERGENCIAS/${year}.geojson`;
 const currentYear = new Date().getFullYear();
 // Usar 10 años: año actual y 9 anteriores (total 10)
 const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reverse();
@@ -62,27 +62,45 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
   let defaultYear = '2026';
   const spainBounds = [[35.9, -9.6], [43.9, 3.5]];
 
-  // Tipo por defecto (coincide con lo que está pre-generado en /public/geojson)
+  // Tipo por defecto
   let currentType = 'EMERGENCIAS';
 
   // Lista de años (cliente): generar 10 años (año actual y 9 anteriores) para evitar inyecciones fallidas
   const allYears = Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - i).reverse();
 
   function buildGeojsonUrl(value, type = currentType) {
-    const folder = type === 'RESCATES' ? 'Rescates' : 'Emergencias';
-    return `https://datos.salvamentomaritimo.es/files/${folder}/${type}_${value}.geojson?_=${Date.now()}`;
+    // URL local que interceptará el Service Worker: /geojson/{TYPE}/{YEAR}.geojson
+    return `/geojson/${type}/${value}.geojson`;
   }
 
   async function urlExists(url) {
     try {
+      // Primero intentar la URL local (será manejada por el SW si está instalada)
       const res = await fetch(url, { method: 'HEAD', cache: 'no-store' });
       if (res && res.ok) return true;
     } catch (err) {
-      // HEAD may not be supported by some servers — fallback to GET
+      // HEAD puede no ser soportado; caer a GET
     }
+
     try {
       const res = await fetch(url, { method: 'GET', cache: 'no-store' });
-      return res.ok;
+      if (res && res.ok) return true;
+    } catch (err) {
+      // Si la URL local falla (404), probamos directamente al upstream como comprobación final
+    }
+
+    // Fallback: comprobar upstream directamente
+    try {
+      const parts = url.split('/').filter(Boolean);
+      // Esperamos /geojson/{TYPE}/{YEAR}.geojson
+      const type = parts[1] || currentType;
+      const filename = parts[2] || '';
+      const yearMatch = filename.match(/_(\d{4})/);
+      const year = yearMatch ? yearMatch[1] : parts[2];
+      const folder = type === 'RESCATES' ? 'Rescates' : 'Emergencias';
+      const upstream = `https://datos.salvamentomaritimo.es/files/${folder}/${type}_${year}.geojson?_=${Date.now()}`;
+      const r2 = await fetch(upstream, { method: 'HEAD', cache: 'no-store' });
+      return r2 && r2.ok;
     } catch (err) {
       return false;
     }
@@ -92,7 +110,7 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
     const available = [];
     for (const y of allYears) {
       const url = buildGeojsonUrl(y, type);
-      // Check existence
+      // Check existencia
       // eslint-disable-next-line no-await-in-loop
       if (await urlExists(url)) {
         available.push(y);
@@ -137,6 +155,21 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
     try {
       const response = await fetch(url, { cache: 'no-store' });
       if (!response.ok) {
+        // Si 404, intentar upstream directo una vez más (para evitar cache stale en SW)
+        if (response.status === 404) {
+          const folder = currentType === 'RESCATES' ? 'Rescates' : 'Emergencias';
+          const upstream = `https://datos.salvamentomaritimo.es/files/${folder}/${currentType}_${yearValue}.geojson?_=${Date.now()}`;
+          const r2 = await fetch(upstream, { cache: 'no-store' });
+          if (r2.ok) {
+            const data2 = await r2.json();
+            // Devolver datos upstream (no almacenamos aquí, SW puede cachear la petición hacia /geojson/... si se hizo)
+            if (currentLayer) map.removeLayer(currentLayer);
+            currentLayer = L.geoJSON(data2, pointLayerOptions()).addTo(map);
+            map.fitBounds(spainBounds, { padding: [36, 36], maxZoom: 6 });
+            statusElement.textContent = `Cargado ${data2.features?.length ?? 0} puntos para ${currentType} ${yearValue} (desde upstream)`;
+            return;
+          }
+        }
         throw new Error(`Error al cargar GeoJSON: ${response.status}`);
       }
 
@@ -145,39 +178,7 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
         map.removeLayer(currentLayer);
       }
 
-      currentLayer = L.geoJSON(data, {
-        pointToLayer(feature, latlng) {
-          return L.circleMarker(latlng, {
-            radius: 5,
-            fillColor: currentType === 'RESCATES' ? '#dc2626' : '#2563eb',
-            color: currentType === 'RESCATES' ? '#b91c1c' : '#1d4ed8',
-            weight: 1,
-            opacity: 1,
-            fillOpacity: 0.88,
-          });
-        },
-        onEachFeature(feature, layer) {
-          const props = feature.properties || {};
-          const title = props.TITULO || props.NOMBRE || props.DESCRIPCION || typeLabelSingular;
-          const formatLabel = (key) => {
-            const label = key.replace(/_/g, ' ').toLowerCase();
-            return label.charAt(0).toUpperCase() + label.slice(1);
-          };
-          const rows = Object.entries(props)
-            .filter(([key, value]) => value !== null && value !== undefined && String(value).trim() !== '')
-            .map(([key, value]) => `<tr><th style="text-align:left; padding:2px 6px; white-space:nowrap;">${formatLabel(key)}</th><td style="padding:2px 6px;">${String(value)}</td></tr>`)
-            .join('');
-          const popupContent = `
-            <div style="max-width:340px; min-width:280px; font-size:14px; line-height:1.4;">
-              <strong style="display:block; margin-bottom:0.4rem;font-size:1.5rem;">${title}</strong>
-              <table style="border-collapse:collapse; width:100%;">
-                ${rows}
-              </table>
-            </div>
-          `;
-          layer.bindPopup(popupContent);
-        },
-      }).addTo(map);
+      currentLayer = L.geoJSON(data, pointLayerOptions()).addTo(map);
 
       map.fitBounds(spainBounds, { padding: [36, 36], maxZoom: 6 });
       statusElement.textContent = `Cargado ${data.features?.length ?? 0} puntos para ${currentType} ${yearValue}`;
@@ -185,6 +186,42 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
       statusElement.textContent = `Error cargando GeoJSON: ${error.message}`;
       console.error(error);
     }
+  }
+
+  function pointLayerOptions() {
+    return {
+      pointToLayer(feature, latlng) {
+        return L.circleMarker(latlng, {
+          radius: 5,
+          fillColor: currentType === 'RESCATES' ? '#dc2626' : '#2563eb',
+          color: currentType === 'RESCATES' ? '#b91c1c' : '#1d4ed8',
+          weight: 1,
+          opacity: 1,
+          fillOpacity: 0.88,
+        });
+      },
+      onEachFeature(feature, layer) {
+        const props = feature.properties || {};
+        const title = props.TITULO || props.NOMBRE || props.DESCRIPCION || (currentType === 'RESCATES' ? 'Rescate' : 'Emergencia');
+        const formatLabel = (key) => {
+          const label = key.replace(/_/g, ' ').toLowerCase();
+          return label.charAt(0).toUpperCase() + label.slice(1);
+        };
+        const rows = Object.entries(props)
+          .filter(([key, value]) => value !== null && value !== undefined && String(value).trim() !== '')
+          .map(([key, value]) => `<tr><th style="text-align:left; padding:2px 6px; white-space:nowrap;">${formatLabel(key)}</th><td style="padding:2px 6px;">${String(value)}</td></tr>`)
+          .join('');
+        const popupContent = `
+          <div style="max-width:340px; min-width:280px; font-size:14px; line-height:1.4;">
+            <strong style="display:block; margin-bottom:0.4rem;font-size:1.5rem;">${title}</strong>
+            <table style="border-collapse:collapse; width:100%;">
+              ${rows}
+            </table>
+          </div>
+        `;
+        layer.bindPopup(popupContent);
+      },
+    };
   }
 
   function initializeMap() {
@@ -255,6 +292,15 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
       const initialYear = await updateYearSelectForType(currentType, defaultYear);
       loadGeoJson(initialYear);
     })();
+  }
+
+  // Registrar Service Worker para cache/actualización de GeoJSON en GitHub Pages
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw-geojson.js', { scope: '/' }).then((reg) => {
+      console.log('SW registrado:', reg.scope);
+    }).catch((err) => {
+      console.warn('No se pudo registrar Service Worker:', err);
+    });
   }
 
   if (document.readyState === 'loading') {
