@@ -296,11 +296,21 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
 
   // Registrar Service Worker para cache/actualización de GeoJSON en GitHub Pages
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw-geojson.js', { scope: '/' }).then((reg) => {
-      console.log('SW registrado:', reg.scope);
-    }).catch((err) => {
-      console.warn('No se pudo registrar Service Worker:', err);
-    });
+    try {
+      const baseHref = document.querySelector('base')?.href || document.baseURI;
+      const basePath = new URL(baseHref).pathname;
+      const scope = basePath.endsWith('/') ? basePath : basePath + '/';
+      const swUrl = scope + 'sw-geojson.js';
+      navigator.serviceWorker.register(swUrl, { scope })
+        .then((reg) => {
+          console.log('SW registrado:', reg.scope);
+        })
+        .catch((err) => {
+          console.warn('No se pudo registrar Service Worker:', err);
+        });
+    } catch (e) {
+      console.warn('Registro de Service Worker falló:', e);
+    }
   }
 
   if (document.readyState === 'loading') {
