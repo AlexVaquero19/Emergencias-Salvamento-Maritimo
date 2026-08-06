@@ -20,7 +20,7 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
         <section class="w-[20rem] flex-none">
           <label for="type-select" class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600">Tipo</label>
           <div class="relative mt-2">
-            <select id="type-select" class="appearance-none w-full rounded-[1.75rem] border border-slate-300 bg-white px-5 py-3 pr-11 text-sm font-semibold text-slate-900 shadow-sm outline-none tr[...]">
+            <select id="type-select" class="appearance-none w-full rounded-[1.75rem] border border-slate-300 bg-white px-5 py-3 pr-11 text-sm font-semibold text-slate-900 shadow-sm outline-none">
               <option value="EMERGENCIAS" selected>Emergencias</option>
               <option value="RESCATES">Rescates</option>
             </select>
@@ -40,7 +40,7 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
     </div>
   </div>
   <div class="relative">
-    <button id="map-fullscreen-toggle" class="map-fullscreen-button absolute right-4 top-4 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white/95 t[...]">
+    <button id="map-fullscreen-toggle" class="map-fullscreen-button absolute right-4 top-4 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white/95">
       <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M4 9V5h4" />
         <path d="M20 15v4h-4" />
@@ -59,7 +59,7 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
   let map = null;
   let yearSelect = null;
   let typeSelect = null;
-  let defaultYear = '2026';
+  let defaultYear = String(new Date().getFullYear());
   const spainBounds = [[35.9, -9.6], [43.9, 3.5]];
 
   // Tipo por defecto
@@ -73,35 +73,22 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
     return `/geojson/${type}/${value}.geojson`;
   }
 
+  async function tryFetch(url, options = {}) {
+    try {
+      const res = await fetch(url, options);
+      return res;
+    } catch (err) {
+      console.debug('fetch failed', url, err);
+      return null;
+    }
+  }
+
   async function urlExists(url) {
+    // Robust check: try GET only to avoid HEAD issues, but keep errors handled
     try {
-      // Primero intentar la URL local (será manejada por el SW si está instalada)
-      const res = await fetch(url, { method: 'HEAD', cache: 'no-store' });
-      if (res && res.ok) return true;
-    } catch (err) {
-      // HEAD puede no ser soportado; caer a GET
-    }
-
-    try {
-      const res = await fetch(url, { method: 'GET', cache: 'no-store' });
-      if (res && res.ok) return true;
-    } catch (err) {
-      // Si la URL local falla (404), probamos directamente al upstream como comprobación final
-    }
-
-    // Fallback: comprobar upstream directamente
-    try {
-      const parts = url.split('/').filter(Boolean);
-      // Esperamos /geojson/{TYPE}/{YEAR}.geojson
-      const type = parts[1] || currentType;
-      const filename = parts[2] || '';
-      const yearMatch = filename.match(/_(\d{4})/);
-      const year = yearMatch ? yearMatch[1] : parts[2];
-      const folder = type === 'RESCATES' ? 'Rescates' : 'Emergencias';
-      const upstream = `https://datos.salvamentomaritimo.es/files/${folder}/${type}_${year}.geojson?_=${Date.now()}`;
-      const r2 = await fetch(upstream, { method: 'HEAD', cache: 'no-store' });
-      return r2 && r2.ok;
-    } catch (err) {
+      const res = await tryFetch(url, { method: 'GET', cache: 'no-store', mode: 'cors' });
+      return res && res.ok;
+    } catch (e) {
       return false;
     }
   }
@@ -110,9 +97,9 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
     const available = [];
     for (const y of allYears) {
       const url = buildGeojsonUrl(y, type);
-      // Check existencia
       // eslint-disable-next-line no-await-in-loop
-      if (await urlExists(url)) {
+      const ok = await urlExists(url);
+      if (ok) {
         available.push(y);
       }
     }
@@ -122,7 +109,6 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
   async function updateYearSelectForType(type, preserveValue) {
     if (!yearSelect) return String(preserveValue || defaultYear);
     const available = await filterAvailableYearsForType(type);
-    // Rebuild options
     yearSelect.innerHTML = '';
     for (const y of available) {
       const opt = document.createElement('option');
@@ -133,59 +119,6 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
     const sel = (preserveValue && available.includes(Number(preserveValue))) ? String(preserveValue) : (String(available[0] || defaultYear));
     yearSelect.value = sel;
     return sel;
-  }
-
-  async function loadGeoJson(value) {
-    const yearValue = String(value);
-    // Leer el tipo seleccionado en el DOM (si existe)
-    const selectedType = (document.getElementById('type-select')?.value) || currentType;
-    currentType = selectedType;
-    const url = buildGeojsonUrl(yearValue, currentType);
-
-    const typeLabel = currentType === 'RESCATES' ? 'Rescates' : 'Emergencias';
-    const typeLabelSingular = currentType === 'RESCATES' ? 'Rescate' : 'Emergencia';
-
-    const mapTypeLabel = document.getElementById('map-type-label');
-    if (mapTypeLabel) mapTypeLabel.textContent = `Mapa de ${typeLabel}`;
-
-    statusElement.textContent = `Cargando ${typeLabel.toLowerCase()} ${yearValue}...`;
-    geojsonLink.href = buildGeojsonUrl(yearValue, currentType);
-    geojsonLink.textContent = `GeoJSON ${currentType} ${yearValue}`;
-
-    try {
-      const response = await fetch(url, { cache: 'no-store' });
-      if (!response.ok) {
-        // Si 404, intentar upstream directo una vez más (para evitar cache stale en SW)
-        if (response.status === 404) {
-          const folder = currentType === 'RESCATES' ? 'Rescates' : 'Emergencias';
-          const upstream = `https://datos.salvamentomaritimo.es/files/${folder}/${currentType}_${yearValue}.geojson?_=${Date.now()}`;
-          const r2 = await fetch(upstream, { cache: 'no-store' });
-          if (r2.ok) {
-            const data2 = await r2.json();
-            // Devolver datos upstream (no almacenamos aquí, SW puede cachear la petición hacia /geojson/... si se hizo)
-            if (currentLayer) map.removeLayer(currentLayer);
-            currentLayer = L.geoJSON(data2, pointLayerOptions()).addTo(map);
-            map.fitBounds(spainBounds, { padding: [36, 36], maxZoom: 6 });
-            statusElement.textContent = `Cargado ${data2.features?.length ?? 0} puntos para ${currentType} ${yearValue} (desde upstream)`;
-            return;
-          }
-        }
-        throw new Error(`Error al cargar GeoJSON: ${response.status}`);
-      }
-
-      const data = await response.json();
-      if (currentLayer) {
-        map.removeLayer(currentLayer);
-      }
-
-      currentLayer = L.geoJSON(data, pointLayerOptions()).addTo(map);
-
-      map.fitBounds(spainBounds, { padding: [36, 36], maxZoom: 6 });
-      statusElement.textContent = `Cargado ${data.features?.length ?? 0} puntos para ${currentType} ${yearValue}`;
-    } catch (error) {
-      statusElement.textContent = `Error cargando GeoJSON: ${error.message}`;
-      console.error(error);
-    }
   }
 
   function pointLayerOptions() {
@@ -222,6 +155,50 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
         layer.bindPopup(popupContent);
       },
     };
+  }
+
+  async function loadGeoJson(value) {
+    const yearValue = String(value);
+    const selectedType = (document.getElementById('type-select')?.value) || currentType;
+    currentType = selectedType;
+    const url = buildGeojsonUrl(yearValue, currentType);
+
+    const typeLabel = currentType === 'RESCATES' ? 'Rescates' : 'Emergencias';
+
+    statusElement.textContent = `Cargando ${typeLabel.toLowerCase()} ${yearValue}...`;
+    geojsonLink.href = url;
+    geojsonLink.textContent = `GeoJSON ${currentType} ${yearValue}`;
+
+    try {
+      const response = await tryFetch(url, { cache: 'no-store', mode: 'cors' });
+      if (!response || !response.ok) {
+        // Intentar upstream directo una vez
+        const folder = currentType === 'RESCATES' ? 'Rescates' : 'Emergencias';
+        const upstream = `https://datos.salvamentomaritimo.es/files/${folder}/${currentType}_${yearValue}.geojson?_=${Date.now()}`;
+        const r2 = await tryFetch(upstream, { cache: 'no-store', mode: 'cors' });
+        if (r2 && r2.ok) {
+          const data2 = await r2.json();
+          if (currentLayer) map.removeLayer(currentLayer);
+          currentLayer = L.geoJSON(data2, pointLayerOptions()).addTo(map);
+          map.fitBounds(spainBounds, { padding: [36, 36], maxZoom: 6 });
+          statusElement.textContent = `Cargado ${data2.features?.length ?? 0} puntos para ${currentType} ${yearValue} (desde upstream)`;
+          console.info('GeoJSON loaded from upstream', upstream);
+          return;
+        }
+        const code = response ? response.status : 'network-fail';
+        throw new Error(`Error al cargar GeoJSON: ${code}`);
+      }
+
+      const data = await response.json();
+      if (currentLayer) map.removeLayer(currentLayer);
+      currentLayer = L.geoJSON(data, pointLayerOptions()).addTo(map);
+      map.fitBounds(spainBounds, { padding: [36, 36], maxZoom: 6 });
+      statusElement.textContent = `Cargado ${data.features?.length ?? 0} puntos para ${currentType} ${yearValue}`;
+      console.info('GeoJSON loaded from local proxy path', url);
+    } catch (error) {
+      statusElement.textContent = `Error cargando GeoJSON: ${error.message}`;
+      console.error('loadGeoJson error for', url, error);
+    }
   }
 
   function initializeMap() {
@@ -278,7 +255,6 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
 
     typeSelect?.addEventListener('change', async (event) => {
       if (event.target instanceof HTMLSelectElement) {
-        // Al cambiar tipo, reconstruir la lista de años disponibles y cargar el primero disponible
         const preserveYear = yearSelect?.value || defaultYear;
         const selected = await updateYearSelectForType(event.target.value, preserveYear);
         loadGeoJson(selected);
@@ -287,35 +263,50 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
 
     // Inicializar años y cargar la capa disponible para el tipo y año por defecto
     (async () => {
-      const initialType = (typeSelect?.value) || currentType;
-      currentType = initialType;
-      const initialYear = await updateYearSelectForType(currentType, defaultYear);
-      loadGeoJson(initialYear);
+      try {
+        const initialType = (typeSelect?.value) || currentType;
+        currentType = initialType;
+        const initialYear = await updateYearSelectForType(currentType, defaultYear);
+        await loadGeoJson(initialYear);
+      } catch (err) {
+        console.error('initializeMap error', err);
+        statusElement.textContent = 'Error inicializando el mapa.';
+      }
     })();
   }
 
-  // Registrar Service Worker para cache/actualización de GeoJSON en GitHub Pages
-  if ('serviceWorker' in navigator) {
+  // Register Service Worker and wait for it to control the page (if possible)
+  async function registerAndWaitForSW() {
+    if (!('serviceWorker' in navigator)) return;
     try {
       const baseHref = document.querySelector('base')?.href || document.baseURI;
       const basePath = new URL(baseHref).pathname;
       const scope = basePath.endsWith('/') ? basePath : basePath + '/';
       const swUrl = scope + 'sw-geojson.js';
-      navigator.serviceWorker.register(swUrl, { scope })
-        .then((reg) => {
-          console.log('SW registrado:', reg.scope);
-        })
-        .catch((err) => {
-          console.warn('No se pudo registrar Service Worker:', err);
-        });
-    } catch (e) {
-      console.warn('Registro de Service Worker falló:', e);
+      console.debug('Registering SW at', swUrl, 'with scope', scope);
+      const reg = await navigator.serviceWorker.register(swUrl, { scope });
+      // wait until the service worker is active and controlling the page or timeout
+      const readyPromise = navigator.serviceWorker.ready;
+      const timeout = new Promise((res) => setTimeout(res, 2500));
+      await Promise.race([readyPromise, timeout]);
+      if (navigator.serviceWorker.controller) {
+        console.info('Service Worker is controlling the page:', navigator.serviceWorker.controller.scriptURL);
+      } else {
+        console.info('Service Worker registered but not yet controlling the page');
+      }
+    } catch (err) {
+      console.warn('Service Worker registration failed', err);
     }
   }
 
-  if (document.readyState === 'loading') {
-    window.addEventListener('DOMContentLoaded', initializeMap);
-  } else {
-    initializeMap();
-  }
+  (async () => {
+    // Register SW first (best-effort), then initialize map. If SW isn't active yet we still continue.
+    await registerAndWaitForSW();
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', initializeMap);
+    } else {
+      initializeMap();
+    }
+  })();
 </script>
