@@ -3,7 +3,7 @@ import YearSelector from '../components/YearSelector.astro';
 
 const { year, id = 'map' } = Astro.props;
 const defaultType = 'EMERGENCIAS';
-const apiUrl = `/api/geojson/${defaultType}/${year}`;
+const apiUrl = `https://datos.salvamentomaritimo.es/files/Emergencias/EMERGENCIAS_${year}.geojson`;
 const currentYear = new Date().getFullYear();
 // Usar 10 años: año actual y 9 anteriores (total 10)
 const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reverse();
@@ -20,7 +20,7 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
         <section class="w-[20rem] flex-none">
           <label for="type-select" class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600">Tipo</label>
           <div class="relative mt-2">
-            <select id="type-select" class="appearance-none w-full rounded-[1.75rem] border border-slate-300 bg-white px-5 py-3 pr-11 text-sm font-semibold text-slate-900 shadow-sm outline-none transi[...]">
+            <select id="type-select" class="appearance-none w-full rounded-[1.75rem] border border-slate-300 bg-white px-5 py-3 pr-11 text-sm font-semibold text-slate-900 shadow-sm outline-none tr[...]">
               <option value="EMERGENCIAS" selected>Emergencias</option>
               <option value="RESCATES">Rescates</option>
             </select>
@@ -40,7 +40,7 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
     </div>
   </div>
   <div class="relative">
-    <button id="map-fullscreen-toggle" class="map-fullscreen-button absolute right-4 top-4 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white/95 text-[...]">
+    <button id="map-fullscreen-toggle" class="map-fullscreen-button absolute right-4 top-4 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white/95 t[...]">
       <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M4 9V5h4" />
         <path d="M20 15v4h-4" />
@@ -69,7 +69,8 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
   const allYears = Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - i).reverse();
 
   function buildGeojsonUrl(value, type = currentType) {
-    return `/api/geojson/${type}/${value}`;
+    const folder = type === 'RESCATES' ? 'Rescates' : 'Emergencias';
+    return `https://datos.salvamentomaritimo.es/files/${folder}/${type}_${value}.geojson?_=${Date.now()}`;
   }
 
   async function urlExists(url) {
@@ -130,7 +131,7 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
     if (mapTypeLabel) mapTypeLabel.textContent = `Mapa de ${typeLabel}`;
 
     statusElement.textContent = `Cargando ${typeLabel.toLowerCase()} ${yearValue}...`;
-    geojsonLink.href = `/api/geojson/${currentType}/${yearValue}`;
+    geojsonLink.href = buildGeojsonUrl(yearValue, currentType);
     geojsonLink.textContent = `GeoJSON ${currentType} ${yearValue}`;
 
     try {
@@ -216,8 +217,8 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
     function updateFullscreenButton(active) {
       if (!fullscreenToggle) return;
       const icon = active
-        ? '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18" /><path d="M6 6l12 12" /></svg>'
-        : '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5h4" /><path d="M20 15v4h-4" /><path d="M20 5l-6 6" /><path d="M4 19l6-6" /></svg>';
+        ? '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18" /><path d="M6 6l12 12" />'
+        : '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5h4" /><path d="M20 15v4h-4" />'
       fullscreenToggle.innerHTML = icon;
       fullscreenToggle.setAttribute('aria-label', active ? 'Cerrar vista de mapa' : 'Abrir mapa en pantalla completa');
     }
