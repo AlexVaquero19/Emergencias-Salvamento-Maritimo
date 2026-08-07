@@ -5,7 +5,7 @@ import InfoPanel from '../components/InfoPanel.astro';
 
 const currentYear = new Date().getFullYear();
 ---
-<PageLayout title="Emergencias y Rescates - Salvamento Marítimo" description="Mapa de España con las ubicaciones de emergencias y rescates por año, usando GeoJSON oficial.">
+<PageLayout title="Emergencias y Rescates - Salvamento Marítimo" description="Mapa de España con las ubicaciones de emergencias y rescates por año, usando GeoJSON oficial." activePage="map">
   <div class="space-y-6">
     <InfoPanel year={currentYear} />
     <EmergencyMap year={currentYear} />

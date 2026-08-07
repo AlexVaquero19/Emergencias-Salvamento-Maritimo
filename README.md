@@ -5,12 +5,13 @@
 ![Astro](https://img.shields.io/badge/Astro-7.2.0-FF5D01?style=for-the-badge&logo=astro&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4.3-38BDF8?style=for-the-badge&logo=tailwindcss&logoColor=white)
 ![Leaflet](https://img.shields.io/badge/Leaflet-1.9.4-199900?style=for-the-badge&logo=leaflet&logoColor=white)
+![Chart.js](https://img.shields.io/badge/Chart.js-4.4.4-FF6384?style=for-the-badge&logo=chartdotjs&logoColor=white)
 ![pnpm](https://img.shields.io/badge/pnpm-latest-F69220?style=for-the-badge&logo=pnpm&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)
 
-**Dashboard interactivo para la visualización geoespacial en tiempo real de emergencias y rescates marítimos en las costas de España.**
+**Dashboard interactivo para la visualización geoespacial y estadística en tiempo real de emergencias y rescates marítimos en las costas de España.**
 
-[🌐 Ver Demo en Vivo](https://alexVaquero19.github.io/Emergencias-Salvamento-Maritimo/) · [📑 Datos Oficiales](https://datos.salvamentomaritimo.es)
+[🌐 Ver Demo en Vivo](https://alexVaquero19.github.io/Emergencias-Salvamento-Maritimo/) · [📊 Estadísticas](https://alexVaquero19.github.io/Emergencias-Salvamento-Maritimo/estadisticas/) · [📑 Datos Oficiales](https://datos.salvamentomaritimo.es)
 
 ---
 
@@ -18,10 +19,13 @@
 
 ## 📌 Visión General
 
-Este proyecto proporciona una interfaz moderna y rápida para consultar el histórico de actuaciones de **Salvamento Marítimo** en las aguas territoriales españolas. Mediante capas dinámicas **GeoJSON** servidas a través de un proxy de alto rendimiento, los usuarios pueden filtrar por año y tipo de intervención directamente en un mapa interactivo.
+Este proyecto proporciona una interfaz moderna y rápida para consultar el histórico de actuaciones de **Salvamento Marítimo** en las aguas territoriales españolas. Incluye dos secciones principales:
+
+- **🗺️ Mapa** — Visualización geoespacial interactiva de emergencias y rescates con Leaflet.js.
+- **📊 Estadísticas** — Gráficas y KPIs con Chart.js: distribución mensual, tipos, subtipos, centros coordinadores y comparativa anual.
 
 > [!NOTE]
-> Los datos proceden del portal público oficial [datos.salvamentomaritimo.es](https://datos.salvamentomaritimo.es) y se procesan en tiempo real sin almacenamiento intermediario rígido.
+> Los datos proceden del portal público oficial [datos.salvamentomaritimo.es](https://datos.salvamentomaritimo.es) y se procesan en tiempo real a través de un proxy Cloudflare Worker, sin almacenamiento intermediario.
 
 ---
 
@@ -29,11 +33,12 @@ Este proyecto proporciona una interfaz moderna y rápida para consultar el hist�
 
 | Característica | Descripción |
 | :--- | :--- |
-| 🗺️ **Mapa Interactivo** | Integración fluida con Leaflet.js, soporte para marcadores de color según el tipo y ventanas emergentes (*popups*) informativas con los atributos GeoJSON. |
-| 🎛️ **Filtros Dinámicos** | Alterna entre **Emergencias** (2017 - Actualidad) y **Rescates** (2018 - Actualidad). El selector ajusta dinámicamente los años disponibles. |
+| 🗺️ **Mapa Interactivo** | Integración con Leaflet.js, marcadores de color según el tipo y *popups* informativos con los atributos GeoJSON. |
+| 📊 **Página de Estadísticas** | KPIs, gráfica mensual, dona por tipo, top subtipos, ranking de CCS y comparativa anual Emergencias vs Rescates. |
+| 🎛️ **Filtros Dinámicos** | Alterna entre **Emergencias** (2017 - Actualidad) y **Rescates** (2018 - Actualidad). El selector ajusta los años disponibles. |
 | ⚡ **Rendimiento Ultrarrápido** | Desarrollado con **Astro 7** estático + **Tailwind CSS v4** para una carga de página casi instantánea. |
-| 📱 **Diseño Responsive & Fullscreen** | Adaptado a dispositivos móviles, tablets y escritorio, incluyendo modo mapa a pantalla completa. |
-| ☁️ **Proxy Cloudflare Worker** | Bypass CORS eficiente y rápido que conecta el cliente con la API oficial en tiempo real. |
+| 📱 **Diseño Responsive & Fullscreen** | Adaptado a móvil, tablet y escritorio, con modo mapa a pantalla completa. |
+| ☁️ **Proxy Cloudflare Worker** | Bypass CORS eficiente que conecta el cliente con la API oficial en tiempo real. |
 
 ---
 
@@ -41,12 +46,12 @@ Este proyecto proporciona una interfaz moderna y rápida para consultar el hist�
 
 ```mermaid
 flowchart LR
-    A[📱 Usuario / Navegador] -->|Filtro Tipo & Año| B[⚡ Astro SPA + Leaflet]
+    A[📱 Usuario / Navegador] -->|Filtro Tipo & Año| B[⚡ Astro · Leaflet + Chart.js]
     B -->|Fetch GeoJSON| C[☁️ Cloudflare Worker Proxy]
     C -->|Consulta HTTP| D[🏢 datos.salvamentomaritimo.es]
     D -->|Respuesta GeoJSON| C
     C -->|CORS Enabled JSON| B
-    B -->|Renderiza Marcadores| A
+    B -->|Renderiza Mapa / Gráficas| A
 ```
 
 ---
@@ -61,13 +66,29 @@ Emergencias-Salvamento-Maritimo/
     ├── components/       # Componentes modulares Astro
     │   ├── EmergencyMap.astro  # Lógica Leaflet y selectores de mapa
     │   ├── InfoPanel.astro     # Panel explicativo desplegable
-    │   ├── PageLayout.astro    # Shell base, metas SEO y Open Graph
+    │   ├── PageLayout.astro    # Shell base, navegación, SEO y Open Graph
     │   └── YearSelector.astro  # Selector estilizado de año
     ├── pages/            # Rutas de Astro
-    │   └── index.astro
+    │   ├── index.astro         # Página del mapa (/)
+    │   └── estadisticas.astro  # Página de estadísticas (/estadisticas/)
     └── styles/           # Estilos globales y utilidades Tailwind
         └── global.css
 ```
+
+---
+
+## 📊 Página de Estadísticas
+
+La sección `/estadisticas/` incluye las siguientes visualizaciones generadas con **Chart.js**:
+
+| # | Widget | Descripción |
+|---|---|---|
+| 1 | 🔢 **KPI Cards** | Total de incidentes · Personas rescatadas · Tipo más frecuente · CCS más activo |
+| 2 | 📊 **Barras mensuales** | Distribución de incidentes por mes del año seleccionado |
+| 3 | 🍩 **Dona por tipo** | Proporción entre SALVAMENTO, SEGURIDAD, COMPLEMENTARIO y MEDIOAMBIENTE |
+| 4 | 📊 **Top 10 subtipos** | Barras horizontales con los subtipos de incidente más frecuentes |
+| 5 | 🏆 **Ranking de CCS** | Centros coordinadores con mayor número de operaciones |
+| 6 | 📈 **Comparativa anual** | Evolución Emergencias vs Rescates para todos los años disponibles |
 
 ---
 
@@ -105,11 +126,10 @@ Emergencias-Salvamento-Maritimo/
 
 ## 🤖 CI/CD y Despliegue
 
-El proyecto cuenta con integración continua automatizada con **GitHub Actions** ([`.github/workflows/deploy.yml`](file:///.github/workflows/deploy.yml)):
+El proyecto cuenta con integración continua automatizada con **GitHub Actions** ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)):
 
 > [!TIP]
-> Cada commit en la rama `main` activa el pipeline que instala dependencias con `pnpm`, compila la aplicación en la nube y despliega el sitio web estático directamente a **GitHub Pages** mediante artefactos nativos, manteniendo el repositorio de Git completamente limpio sin carpetas ni archivos compilados.
-
+> Cada commit en la rama `main` activa el pipeline que instala dependencias con `pnpm`, compila la aplicación en la nube y despliega el sitio estático directamente a **GitHub Pages** mediante artefactos nativos, manteniendo el repositorio completamente limpio sin carpetas ni archivos compilados.
 
 ---
 
@@ -120,5 +140,3 @@ Este proyecto está licenciado bajo la **Licencia MIT**. Siéntete libre de usar
 <div align="center">
   <sub>Desarrollado con ❤️ por Alejandro Vaquero Toba · Datos por <a href="https://datos.salvamentomaritimo.es">Salvamento Marítimo</a></sub>
 </div>
-
-
