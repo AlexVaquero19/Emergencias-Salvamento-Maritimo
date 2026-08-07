@@ -1,29 +1,33 @@
-﻿---
-const { year } = Astro.props;
+---
+import { useTranslations, type Lang } from '../i18n/index';
+const { year, lang = 'es' } = Astro.props as { year: number; lang: Lang };
+const t = useTranslations(lang);
 ---
 
 <details class="group rounded-[28px] border border-slate-200 bg-white shadow-sm">
   <summary class="flex items-center justify-between gap-4 cursor-pointer px-6 py-3 text-base font-semibold text-slate-950 outline-none transition hover:bg-slate-50 hover:rounded-[28px] focus-visible:ring-2 focus-visible:ring-sky-300">
-    <span>Información del mapa</span>
+    <span>{t('info.title')}</span>
     <span class="inline-flex h-10 items-center rounded-full bg-slate-100 px-4 text-sm font-medium text-slate-700 transition group-open:bg-slate-200">
-      Mostrar / ocultar
+      {t('info.toggle')}
     </span>
   </summary>
 
   <div class="grid gap-5 border-t border-slate-200 p-4 text-slate-600 md:grid-cols-3">
     <article class="rounded-3xl border border-slate-200 bg-slate-50 p-5">
-      <h3 class="text-sm font-semibold text-slate-950">Descripción del proyecto</h3>
-      <p class="mt-3 text-sm leading-6">Este mapa muestra las ubicaciones tanto de emergencias como de rescates atendidos por Salvamento Marítimo en España para el año seleccionado. Elige el tipo y el año para cambiar la capa mostrada.</p>
+      <h3 class="text-sm font-semibold text-slate-950">{t('info.desc.heading')}</h3>
+      <p class="mt-3 text-sm leading-6">{t('info.desc.body')}</p>
     </article>
 
     <article class="rounded-3xl border border-slate-200 bg-slate-50 p-5">
-      <h3 class="text-sm font-semibold text-slate-950">Fuente de datos</h3>
-      <p class="mt-3 text-sm leading-6">Los datos oficiales están disponibles en los ficheros GeoJSON con los patrones <code class="rounded bg-white px-1 py-0.5 text-xs font-medium text-slate-800">EMERGENCIAS_{year}.geojson</code> y <code class="rounded bg-white px-1 py-0.5 text-xs font-medium text-slate-800">RESCATES_{year}.geojson</code>. Selecciona Tipo y Año para cargar la capa correspondiente.</p>
+      <h3 class="text-sm font-semibold text-slate-950">{t('info.source.heading')}</h3>
+      <p class="mt-3 text-sm leading-6">
+        {t('info.source.body')} <code class="rounded bg-white px-1 py-0.5 text-xs font-medium text-slate-800">EMERGENCIAS_{year}.geojson</code> {lang === 'es' ? 'y' : 'and'} <code class="rounded bg-white px-1 py-0.5 text-xs font-medium text-slate-800">RESCATES_{year}.geojson</code>. {t('info.source.suffix')}
+      </p>
     </article>
 
     <article class="rounded-3xl border border-slate-200 bg-slate-50 p-5">
-      <h3 class="text-sm font-semibold text-slate-950">Años disponibles</h3>
-      <p class="mt-3 text-sm leading-6">Emergencias: habitualmente desde 2017 hasta el año actual. Rescates: la disponibilidad puede empezar algo más tarde (por ejemplo 2018). El selector muestra los años disponibles (año actual y 9 anteriores) y si falta algún fichero se mostrará una advertencia en el estado.</p>
+      <h3 class="text-sm font-semibold text-slate-950">{t('info.years.heading')}</h3>
+      <p class="mt-3 text-sm leading-6">{t('info.years.body')}</p>
     </article>
   </div>
 </details>

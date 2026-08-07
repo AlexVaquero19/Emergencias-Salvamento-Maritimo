@@ -1,9 +1,20 @@
 ---
 import '../styles/global.css';
-const { title, description, activePage = 'map', loadLeaflet = true } = Astro.props;
+import { useTranslations, getAltLangPath, type Lang } from '../i18n/index';
+
+const { title, description, activePage = 'map', loadLeaflet = true, lang = 'es' } = Astro.props as {
+  title: string;
+  description: string;
+  activePage?: 'map' | 'stats';
+  loadLeaflet?: boolean;
+  lang: Lang;
+};
+
+const t = useTranslations(lang);
 const base = '/Emergencias-Salvamento-Maritimo';
+const altPath = getAltLangPath(Astro.url, base);
 ---
-<html lang="es" class="min-h-full bg-slate-50 text-slate-950 antialiased">
+<html lang={lang} class="min-h-full bg-slate-50 text-slate-950 antialiased">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -16,6 +27,9 @@ const base = '/Emergencias-Salvamento-Maritimo';
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
+    <!-- hreflang for SEO -->
+    <link rel="alternate" hreflang="es" href={`${base}/es/`} />
+    <link rel="alternate" hreflang="en" href={`${base}/en/`} />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='grad' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%231d4ed8' /%3E%3Cstop offset='100%25' stop-color='%232563eb' /%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='28' fill='url(%23grad)' /%3E%3Ccircle cx='64' cy='64' r='44' fill='none' stroke='%23fff' stroke-width='18' /%3E%3Ccircle cx='64' cy='64' r='20' fill='%23fff' /%3E%3Cpath d='M64 20 L64 44' stroke='%231d4ed8' stroke-width='16' stroke-linecap='round' /%3E%3Cpath d='M64 108 L64 84' stroke='%231d4ed8' stroke-width='16' stroke-linecap='round' /%3E%3Cpath d='M20 64 L44 64' stroke='%231d4ed8' stroke-width='16' stroke-linecap='round' /%3E%3Cpath d='M84 64 L108 64' stroke='%231d4ed8' stroke-width='16' stroke-linecap='round' /%3E%3C/svg%3E" />
     <link rel="shortcut icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='grad' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%231d4ed8' /%3E%3Cstop offset='100%25' stop-color='%232563eb' /%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='28' fill='url(%23grad)' /%3E%3Ccircle cx='64' cy='64' r='44' fill='none' stroke='%23fff' stroke-width='18' /%3E%3Ccircle cx='64' cy='64' r='20' fill='%23fff' /%3E%3Cpath d='M64 20 L64 44' stroke='%231d4ed8' stroke-width='16' stroke-linecap='round' /%3E%3Cpath d='M64 108 L64 84' stroke='%231d4ed8' stroke-width='16' stroke-linecap='round' /%3E%3Cpath d='M20 64 L44 64' stroke='%231d4ed8' stroke-width='16' stroke-linecap='round' /%3E%3Cpath d='M84 64 L108 64' stroke='%231d4ed8' stroke-width='16' stroke-linecap='round' /%3E%3C/svg%3E" />
     <meta name="theme-color" content="#1d4ed8" />
@@ -25,26 +39,39 @@ const base = '/Emergencias-Salvamento-Maritimo';
   <body class="min-h-full bg-slate-50">
     <main class="mx-auto min-h-screen lg:px-24 px-3 py-6">
       <header class="mb-6 overflow-hidden rounded-4xl border border-slate-200 bg-white/90 px-6 py-4 shadow-glow backdrop-blur-md">
-        <div class="inline-flex items-center gap-2 rounded-full bg-sky-100 px-4 py-2 text-sm font-semibold text-sky-700">
-          <span class="h-2.5 w-2.5 rounded-full bg-sky-500"></span>
-          Salvamento Marítimo · Emergencias y Rescates
+        <div class="flex items-center justify-between gap-4">
+          <div class="inline-flex items-center gap-2 rounded-full bg-sky-100 px-4 py-2 text-sm font-semibold text-sky-700">
+            <span class="h-2.5 w-2.5 rounded-full bg-sky-500"></span>
+            {t('header.badge')}
+          </div>
+          <!-- Language toggle -->
+          <a
+            href={altPath}
+            aria-label={t('lang.switch.label')}
+            class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:border-slate-300"
+          >
+            <svg class="h-3.5 w-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+            </svg>
+            {t('lang.switch')}
+          </a>
         </div>
-        <h1 class="mt-2 text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">Emergencias y Rescates de Salvamento Marítimo</h1>
+        <h1 class="mt-2 text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">{t('header.title')}</h1>
         <p class="mt-2 max-w-3xl text-lg leading-8 text-slate-600">{description}</p>
         <!-- Navigation tabs -->
-        <nav class="mt-5 flex gap-2" aria-label="Secciones">
+        <nav class="mt-5 flex gap-2" aria-label={activePage === 'map' ? t('nav.map') : t('nav.stats')}>
           <a
-            href={`${base}/`}
+            href={`${base}/${lang}/`}
             class={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition-colors ${activePage === 'map' ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
             aria-current={activePage === 'map' ? 'page' : undefined}
           >
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
             </svg>
-            Mapa
+            {t('nav.map')}
           </a>
           <a
-            href={`${base}/estadisticas/`}
+            href={`${base}/${lang}/estadisticas/`}
             class={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition-colors ${activePage === 'stats' ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
             aria-current={activePage === 'stats' ? 'page' : undefined}
           >
@@ -53,15 +80,14 @@ const base = '/Emergencias-Salvamento-Maritimo';
               <line x1="12" y1="20" x2="12" y2="4" />
               <line x1="6" y1="20" x2="6" y2="14" />
             </svg>
-            Estadísticas
+            {t('nav.stats')}
           </a>
         </nav>
       </header>
       <slot />
       <footer class="mt-12 rounded-[28px] border border-slate-200 bg-white/80 p-6 text-sm text-slate-500 shadow-glow backdrop-blur-md">
-        <p>&copy; Alejandro Vaquero Toba<br/>Este dashboard muestra las ubicaciones de Emergencias y Rescates de Salvamento Marítimo, cargadas desde los ficheros GeoJSON oficiales. Los datos originales proceden de <a href="https://datos.salvamentomaritimo.es" target="_blank" rel="noreferrer noopener" class="text-sky-600 underline">datos.salvamentomaritimo.es</a>.</p>
+        <p>&copy; Alejandro Vaquero Toba<br/>{t('footer.text')} <a href="https://datos.salvamentomaritimo.es" target="_blank" rel="noreferrer noopener" class="text-sky-600 underline">datos.salvamentomaritimo.es</a>.</p>
       </footer>
     </main>
   </body>
 </html>
-

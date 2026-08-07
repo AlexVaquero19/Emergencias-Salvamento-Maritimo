@@ -1,27 +1,45 @@
 ---
 import YearSelector from '../components/YearSelector.astro';
+import { useTranslations, type Lang } from '../i18n/index';
 
-const { year, id = 'map' } = Astro.props;
-// Sustituye por la URL real de tu Cloudflare Worker, sin barra final
+const { year, id = 'map', lang = 'es' } = Astro.props as { year: number; id?: string; lang: Lang };
+const t = useTranslations(lang);
+
 const apiUrl = `https://emergency-map-proxy.vaquero-alejandro19.workers.dev/EMERGENCIAS/${year}`;
 const currentYear = new Date().getFullYear();
 const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reverse();
+
+// Serialise translations for the client script
+const i18nMap = {
+  loading:        t('map.loading'),
+  nodata:         t('map.status.nodata'),
+  errorCode:      t('map.status.error'),
+  errorInvalid:   t('map.status.errorInvalid'),
+  loaded:         t('map.status.loaded'),
+  errorInit:      t('map.status.errorInit'),
+  noContainer:    t('map.status.noContainer'),
+  fullscreenOpen: t('map.fullscreen.open'),
+  fullscreenClose:t('map.fullscreen.close'),
+  popupRescue:    t('map.popup.rescue'),
+  popupEmergency: t('map.popup.emergency'),
+  geojsonLink:    t('map.geojson.link'),
+};
 ---
 
 <div class="map-fullscreen-wrapper relative rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm shadow-glow">
   <div class="mb-5 flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
     <div class="flex flex-col gap-6 w-auto sm:flex-row sm:items-center sm:gap-6">
       <section class="flex flex-col w-full sm:w-auto">
-        <p id="map-type-label" class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600">Mapa de Emergencias</p>
-        <p class="mt-3 text-sm text-slate-600">Explora las ubicaciones de emergencias o rescates en España para el año seleccionado.</p>
+        <p id="map-type-label" class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600">{t('map.type.label')}</p>
+        <p class="mt-3 text-sm text-slate-600">{t('map.subtitle')}</p>
       </section>
       <div class="flex flex-row lg:gap-8 gap-4 sm:items-start sm:gap-3">
         <section class="w-[15rem] flex-none">
-          <label for="type-select" class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600">Tipo</label>
+          <label for="type-select" class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600">{t('map.select.type')}</label>
           <div class="relative mt-2">
             <select id="type-select" class="appearance-none w-full rounded-[1.75rem] border border-slate-300 bg-white px-5 py-3 pr-11 text-sm font-semibold text-slate-900 shadow-sm outline-none">
-              <option value="EMERGENCIAS" selected>Emergencias</option>
-              <option value="RESCATES">Rescates</option>
+              <option value="EMERGENCIAS" selected>{t('map.option.emergencias')}</option>
+              <option value="RESCATES">{t('map.option.rescates')}</option>
             </select>
             <span class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-slate-500">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4">
@@ -34,12 +52,12 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
       </div>
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3 text-sm sm:justify-end">
-      <span id="map-status" class="rounded-2xl bg-slate-100 px-3 py-2 text-slate-700">Cargando datos {year}...</span>
-      <a id="geojson-link" href={apiUrl} target="_blank" rel="noreferrer noopener" class="rounded-2xl bg-slate-950 px-3 py-2 text-white transition hover:bg-slate-800">GeoJSON {year}</a>
+      <span id="map-status" class="rounded-2xl bg-slate-100 px-3 py-2 text-slate-700">{t('map.loading').replace('{year}', String(year))}</span>
+      <a id="geojson-link" href={apiUrl} target="_blank" rel="noreferrer noopener" class="rounded-2xl bg-slate-950 px-3 py-2 text-white transition hover:bg-slate-800">{t('map.geojson.link').replace('{year}', String(year))}</a>
     </div>
   </div>
   <div class="relative">
-    <button id="map-fullscreen-toggle" class="map-fullscreen-button absolute right-4 top-4 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white/95">
+    <button id="map-fullscreen-toggle" aria-label={t('map.fullscreen.open')} class="map-fullscreen-button absolute right-4 top-4 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white/95">
       <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M4 9V5h4" />
         <path d="M20 15v4h-4" />
@@ -51,7 +69,8 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
   </div>
 </div>
 
-<script type="module">
+<script type="module" define:vars={{ i18nMap }}>
+  const I18N = i18nMap;
   const statusElement = document.getElementById('map-status');
   const geojsonLink = document.getElementById('geojson-link');
   let currentLayer = null;
@@ -62,7 +81,6 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
   const currentYear = new Date().getFullYear();
   const spainBounds = [[35.9, -9.6], [43.9, 3.5]];
 
-  // Tipo por defecto
   let currentType = 'EMERGENCIAS';
 
   const availableYearsByType = {
@@ -70,12 +88,9 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
     RESCATES: Array.from({ length: 9 }, (_, index) => currentYear - index).reverse().filter((year) => year >= 2018),
   };
 
-  // Sustituye por la URL real de tu Cloudflare Worker, sin barra final
   const WORKER_URL = 'https://emergency-map-proxy.vaquero-alejandro19.workers.dev';
 
   function buildGeojsonUrl(value, type = currentType) {
-    // Llamada a través del proxy CORS (Cloudflare Worker), que a su vez
-    // consulta datos.salvamentomaritimo.es en tiempo real.
     return `${WORKER_URL}/${type}/${value}`;
   }
 
@@ -92,17 +107,15 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
     if (!yearSelect) return String(preserveValue || defaultYear);
     const available = availableYearsByType[type] || availableYearsByType.EMERGENCIAS;
     yearSelect.innerHTML = '';
-
     if (available.length === 0) {
       const option = document.createElement('option');
       option.value = defaultYear;
       option.textContent = defaultYear;
       yearSelect.appendChild(option);
-      statusElement.textContent = `No hay datos disponibles para ${type.toLowerCase()}`;
+      statusElement.textContent = I18N.nodata.replace('{type}', type.toLowerCase()).replace('{year}', defaultYear);
       yearSelect.value = defaultYear;
       return defaultYear;
     }
-    
     for (const y of available) {
       const opt = document.createElement('option');
       opt.value = String(y);
@@ -128,7 +141,7 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
       },
       onEachFeature(feature, layer) {
         const props = feature.properties || {};
-        const title = props.TITULO || props.NOMBRE || props.DESCRIPCION || (currentType === 'RESCATES' ? 'Rescate' : 'Emergencia');
+        const title = props.TITULO || props.NOMBRE || props.DESCRIPCION || (currentType === 'RESCATES' ? I18N.popupRescue : I18N.popupEmergency);
         const formatLabel = (key) => {
           const label = key.replace(/_/g, ' ').toLowerCase();
           return label.charAt(0).toUpperCase() + label.slice(1);
@@ -156,16 +169,14 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
     currentType = selectedType;
     const url = buildGeojsonUrl(yearValue, currentType);
 
-    const typeLabel = currentType === 'RESCATES' ? 'Rescates' : 'Emergencias';
-
-    statusElement.textContent = `Cargando ${typeLabel.toLowerCase()} ${yearValue}...`;
+    statusElement.textContent = I18N.loading.replace('{year}', yearValue);
     geojsonLink.href = url;
-    geojsonLink.textContent = `GeoJSON ${currentType} ${yearValue}`;
+    geojsonLink.textContent = I18N.geojsonLink.replace('{year}', `${currentType} ${yearValue}`);
 
     try {
       const response = await tryFetch(url);
       if (response && response.status === 404) {
-        statusElement.textContent = `No hay datos disponibles para ${typeLabel.toLowerCase()} ${yearValue}`;
+        statusElement.textContent = I18N.nodata.replace('{type}', currentType).replace('{year}', yearValue);
         return;
       }
 
@@ -177,24 +188,24 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
       if (!data && response) {
         const code = response.status;
         if (code === 404) {
-          statusElement.textContent = `No hay datos disponibles para ${typeLabel.toLowerCase()} ${yearValue}`;
+          statusElement.textContent = I18N.nodata.replace('{type}', currentType).replace('{year}', yearValue);
           return;
         }
-        statusElement.textContent = `Error cargando GeoJSON: ${code}`;
+        statusElement.textContent = I18N.errorCode.replace('{code}', String(code));
         return;
       }
 
       if (!data) {
-        statusElement.textContent = `Error cargando GeoJSON: respuesta no válida`;
+        statusElement.textContent = I18N.errorInvalid;
         return;
       }
 
       if (currentLayer) map.removeLayer(currentLayer);
       currentLayer = L.geoJSON(data, pointLayerOptions()).addTo(map);
       map.fitBounds(spainBounds, { padding: [36, 36], maxZoom: 6 });
-      statusElement.textContent = `Cargado ${data.features?.length ?? 0} puntos para ${currentType} ${yearValue}`;
+      statusElement.textContent = I18N.loaded.replace('{count}', data.features?.length ?? 0).replace('{type}', currentType).replace('{year}', yearValue);
     } catch (error) {
-      statusElement.textContent = `Error cargando GeoJSON: ${error.message}`;
+      statusElement.textContent = I18N.errorCode.replace('{code}', error.message);
     }
   }
 
@@ -204,7 +215,7 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
     typeSelect = document.getElementById('type-select');
 
     if (!mapContainer) {
-      statusElement.textContent = 'Error: contenedor de mapa no encontrado.';
+      statusElement.textContent = I18N.noContainer;
       return;
     }
 
@@ -231,23 +242,19 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
         ? '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18" /><path d="M6 6l12 12" />'
         : '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5h4" /><path d="M20 15v4h-4" />'
       fullscreenToggle.innerHTML = icon;
-      fullscreenToggle.setAttribute('aria-label', active ? 'Cerrar vista de mapa' : 'Abrir mapa en pantalla completa');
+      fullscreenToggle.setAttribute('aria-label', active ? I18N.fullscreenClose : I18N.fullscreenOpen);
     }
 
     function toggleFullscreenMode() {
       const active = document.body.classList.toggle(fullscreenClass);
       updateFullscreenButton(active);
-      window.requestAnimationFrame(() => {
-        map.invalidateSize();
-      });
+      window.requestAnimationFrame(() => { map.invalidateSize(); });
     }
 
     fullscreenToggle?.addEventListener('click', toggleFullscreenMode);
 
     yearSelect?.addEventListener('change', (event) => {
-      if (event.target instanceof HTMLSelectElement) {
-        loadGeoJson(event.target.value);
-      }
+      if (event.target instanceof HTMLSelectElement) loadGeoJson(event.target.value);
     });
 
     typeSelect?.addEventListener('change', async (event) => {
@@ -258,7 +265,6 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
       }
     });
 
-    // Inicializar años y cargar la capa disponible para el tipo y año por defecto
     (async () => {
       try {
         const initialType = (typeSelect?.value) || currentType;
@@ -266,7 +272,7 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
         const initialYear = await updateYearSelectForType(currentType, defaultYear);
         await loadGeoJson(initialYear);
       } catch (_) {
-        statusElement.textContent = 'Error inicializando el mapa.';
+        statusElement.textContent = I18N.errorInit;
       }
     })();
   }
@@ -294,11 +300,7 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
 
   (async () => {
     const cleaned = await cleanupServiceWorker();
-    if (cleaned) {
-      window.location.reload();
-      return;
-    }
-
+    if (cleaned) { window.location.reload(); return; }
     if (document.readyState === 'loading') {
       window.addEventListener('DOMContentLoaded', initializeMap);
     } else {

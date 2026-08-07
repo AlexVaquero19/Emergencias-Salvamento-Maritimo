@@ -1,0 +1,25 @@
+---
+import PageLayout from '../../components/PageLayout.astro';
+import EmergencyMap from '../../components/EmergencyMap.astro';
+import InfoPanel from '../../components/InfoPanel.astro';
+import { useTranslations, getLangFromUrl, type Lang } from '../../i18n/index';
+
+export function getStaticPaths() {
+  return [{ params: { lang: 'es' } }, { params: { lang: 'en' } }];
+}
+
+const { lang } = Astro.params as { lang: Lang };
+const t = useTranslations(lang);
+const currentYear = new Date().getFullYear();
+---
+<PageLayout
+  title={t('map.page.title')}
+  description={t('map.page.description')}
+  activePage="map"
+  lang={lang}
+>
+  <div class="space-y-6">
+    <InfoPanel year={currentYear} lang={lang} />
+    <EmergencyMap year={currentYear} lang={lang} />
+  </div>
+</PageLayout>

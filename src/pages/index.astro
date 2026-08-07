@@ -1,14 +1,6 @@
 ---
-import PageLayout from '../components/PageLayout.astro';
-import EmergencyMap from '../components/EmergencyMap.astro';
-import InfoPanel from '../components/InfoPanel.astro';
-
-const currentYear = new Date().getFullYear();
+// src/pages/index.astro — redirects / → /es/
+import { defaultLang } from '../i18n/index';
+const base = '/Emergencias-Salvamento-Maritimo';
+return Astro.redirect(`${base}/${defaultLang}/`);
 ---
-<PageLayout title="Emergencias y Rescates - Salvamento Marítimo" description="Mapa de España con las ubicaciones de emergencias y rescates por año, usando GeoJSON oficial." activePage="map">
-  <div class="space-y-6">
-    <InfoPanel year={currentYear} />
-    <EmergencyMap year={currentYear} />
-  </div>
-</PageLayout>
-
