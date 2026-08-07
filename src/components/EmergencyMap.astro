@@ -5,7 +5,6 @@ const { year, id = 'map' } = Astro.props;
 const defaultType = 'EMERGENCIAS';
 const apiUrl = `geojson/EMERGENCIAS_${year}.geojson`;
 const currentYear = new Date().getFullYear();
-// Usar 10 años: año actual y 9 anteriores (total 10)
 const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reverse();
 ---
 
