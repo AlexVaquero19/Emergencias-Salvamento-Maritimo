@@ -2,7 +2,6 @@
 import YearSelector from '../components/YearSelector.astro';
 
 const { year, id = 'map' } = Astro.props;
-const defaultType = 'EMERGENCIAS';
 // Sustituye por la URL real de tu Cloudflare Worker, sin barra final
 const apiUrl = `https://emergency-map-proxy.vaquero-alejandro19.workers.dev/EMERGENCIAS/${year}`;
 const currentYear = new Date().getFullYear();

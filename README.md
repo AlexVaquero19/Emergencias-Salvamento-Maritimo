@@ -57,8 +57,6 @@ flowchart LR
 Emergencias-Salvamento-Maritimo/
 ├── .github/workflows/    # CI/CD Despliegue automático en GitHub Pages
 │   └── deploy.yml
-├── scripts/              # Scripts auxiliares de post-compilación
-│   └── create-nojekyll.js
 └── src/
     ├── components/       # Componentes modulares Astro
     │   ├── EmergencyMap.astro  # Lógica Leaflet y selectores de mapa
