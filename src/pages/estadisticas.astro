@@ -55,11 +55,11 @@ const years = Array.from({ length: 10 }, (_, i) => currentYear - i).reverse();
         <p id="kpi-total" class="mt-3 text-4xl font-bold text-slate-950">—</p>
       </div>
       <div class="kpi-card rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm shadow-glow">
-        <p class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600">Personas rescatadas</p>
+        <p id="kpi-rescued-label" class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600">Personas rescatadas</p>
         <p id="kpi-rescued" class="mt-3 text-4xl font-bold text-slate-950">—</p>
       </div>
       <div class="kpi-card rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm shadow-glow">
-        <p class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600">Tipo más frecuente</p>
+        <p id="kpi-type-label" class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600">Tipo más frecuente</p>
         <p id="kpi-top-type" class="mt-3 text-xl font-bold text-slate-950 leading-tight">—</p>
       </div>
       <div class="kpi-card rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm shadow-glow">
@@ -78,7 +78,7 @@ const years = Array.from({ length: 10 }, (_, i) => currentYear - i).reverse();
         </div>
       </div>
       <!-- Type donut (narrower) -->
-      <div class="lg:col-span-2 rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm shadow-glow">
+      <div id="section-types" class="lg:col-span-2 rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm shadow-glow">
         <h2 class="text-sm font-semibold uppercase tracking-[0.2em] text-sky-600">Distribución por tipo</h2>
         <div class="mt-4 h-64 flex items-center justify-center">
           <canvas id="chart-types"></canvas>
@@ -89,7 +89,7 @@ const years = Array.from({ length: 10 }, (_, i) => currentYear - i).reverse();
     <!-- Row 2: Top subtipos + Top centros -->
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <div class="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm shadow-glow">
-        <h2 class="text-sm font-semibold uppercase tracking-[0.2em] text-sky-600">Top 10 subtipos</h2>
+        <h2 id="subtipos-label" class="text-sm font-semibold uppercase tracking-[0.2em] text-sky-600">Top 10 subtipos</h2>
         <div class="mt-4 h-80">
           <canvas id="chart-subtipos"></canvas>
         </div>
@@ -151,16 +151,44 @@ const years = Array.from({ length: 10 }, (_, i) => currentYear - i).reverse();
     } catch { return null; }
   }
 
-  function parseMonth(dateStr) {
-    // format: DD/MM/YYYY
-    const parts = dateStr?.split('/');
-    return parts?.length === 3 ? parseInt(parts[1], 10) - 1 : -1;
+  /**
+   * Normalise a raw feature's properties into a unified schema regardless of
+   * whether the source is EMERGENCIAS or RESCATES.
+   * Unified fields:
+   *   fecha   – JS Date
+   *   centro  – string
+   *   tipo    – string | null
+   *   subtipo – string | null
+   *   rescued – number (persons rescued / involved)
+   */
+  function normalize(props) {
+    // RESCATES uses PascalCase + ISO 8601 dates; EMERGENCIAS uses snake_case + DD/MM/YYYY
+    const isRescates = 'FechaEjec' in props;
+
+    let fecha = null;
+    if (isRescates) {
+      fecha = props.FechaEjec ? new Date(props.FechaEjec) : null;
+    } else {
+      // DD/MM/YYYY
+      const parts = props.fecha_ejec?.split('/');
+      if (parts?.length === 3) {
+        fecha = new Date(`${parts[2]}-${parts[1]}-${parts[0]}`);
+      }
+    }
+
+    return {
+      fecha,
+      centro:  isRescates ? (props.Centro  ?? null) : (props.centro  ?? null),
+      tipo:    isRescates ? null                     : (props.tipo    ?? null),
+      subtipo: isRescates ? (props.PDestino ?? null) : (props.subtipo ?? null),
+      rescued: isRescates ? (props.Rescatados ?? 0)  : (props.numperres ?? 0),
+    };
   }
 
-  function countBy(features, keyFn) {
+  function countBy(items, keyFn) {
     const map = {};
-    for (const f of features) {
-      const k = keyFn(f.properties);
+    for (const item of items) {
+      const k = keyFn(item);
       if (k == null) continue;
       map[k] = (map[k] || 0) + 1;
     }
@@ -173,27 +201,33 @@ const years = Array.from({ length: 10 }, (_, i) => currentYear - i).reverse();
       .slice(0, n);
   }
 
-  function renderKPIs(features, type) {
-    const total = features.length;
-    const rescued = features.reduce((s, f) => s + (f.properties.numperres || 0), 0);
+  function renderKPIs(normalized, type) {
+    const total   = normalized.length;
+    const rescued = normalized.reduce((s, n) => s + n.rescued, 0);
 
-    const typeCounts = countBy(features, p => p.tipo);
-    const topType = topN(typeCounts, 1)[0];
+    const typeCounts   = countBy(normalized, n => n.tipo);
+    const topType      = topN(typeCounts, 1)[0];
+    const centerCounts = countBy(normalized, n => n.centro);
+    const topCenter    = topN(centerCounts, 1)[0];
 
-    const centerCounts = countBy(features, p => p.centro);
-    const topCenter = topN(centerCounts, 1)[0];
-
-    document.getElementById('kpi-total').textContent = total.toLocaleString('es-ES');
-    document.getElementById('kpi-rescued').textContent = rescued.toLocaleString('es-ES');
+    document.getElementById('kpi-total').textContent    = total.toLocaleString('es-ES');
+    document.getElementById('kpi-rescued').textContent  = rescued.toLocaleString('es-ES');
     document.getElementById('kpi-top-type').textContent = TYPE_LABELS[topType?.[0]] ?? topType?.[0] ?? '—';
     document.getElementById('kpi-top-center').textContent = topCenter?.[0] ?? '—';
+
+    // Update KPI labels depending on dataset
+    const rescuedLabel = document.getElementById('kpi-rescued-label');
+    if (rescuedLabel) rescuedLabel.textContent = type === 'RESCATES' ? 'Personas rescatadas' : 'Personas rescatadas/afectadas';
+    const typeLabel = document.getElementById('kpi-type-label');
+    if (typeLabel) typeLabel.textContent = type === 'RESCATES' ? 'Destino más frecuente' : 'Tipo principal';
   }
 
-  function renderMonthly(features, type) {
+  function renderMonthly(normalized, type) {
     const counts = new Array(12).fill(0);
-    for (const f of features) {
-      const m = parseMonth(f.properties.fecha_ejec);
-      if (m >= 0) counts[m]++;
+    for (const n of normalized) {
+      if (n.fecha instanceof Date && !isNaN(n.fecha)) {
+        counts[n.fecha.getMonth()]++;
+      }
     }
 
     destroyChart('monthly');
@@ -223,40 +257,76 @@ const years = Array.from({ length: 10 }, (_, i) => currentYear - i).reverse();
     });
   }
 
-  function renderTypes(features) {
-    const counts = countBy(features, p => p.tipo);
-    const labels = Object.keys(counts).map(k => TYPE_LABELS[k] ?? k);
-    const data = Object.keys(counts).map(k => counts[k]);
-    const colors = Object.keys(counts).map(k => TYPE_COLORS[k] ?? '#94a3b8');
+  function renderTypes(normalized, type) {
+    const typesSection = document.getElementById('section-types');
 
-    destroyChart('types');
-    const ctx = document.getElementById('chart-types').getContext('2d');
-    charts['types'] = new Chart(ctx, {
-      type: 'doughnut',
-      data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor: '#fff', hoverOffset: 8 }] },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        cutout: '62%',
-        plugins: {
-          legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12, boxWidth: 12 } },
-          tooltip: {
-            callbacks: {
-              label: (ctx) => {
-                const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
-                const pct = ((ctx.parsed / total) * 100).toFixed(1);
-                return ` ${ctx.label}: ${ctx.parsed.toLocaleString('es-ES')} (${pct}%)`;
-              }
-            }
+    if (type === 'RESCATES') {
+      // RESCATES has no tipo field — show top rescue destinations as a doughnut instead
+      if (typesSection) typesSection.querySelector('h2').textContent = 'Destinos principales';
+      const counts = countBy(normalized, n => n.subtipo);
+      const top8keys = topN(counts, 8).map(([k]) => k);
+      const labels = top8keys;
+      const data   = top8keys.map(k => counts[k]);
+      const colors = PALETTE_RED;
+
+      destroyChart('types');
+      const ctx = document.getElementById('chart-types').getContext('2d');
+      charts['types'] = new Chart(ctx, {
+        type: 'doughnut',
+        data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor: '#fff', hoverOffset: 8 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: {
+            legend: { position: 'bottom', labels: { font: { size: 10 }, padding: 10, boxWidth: 12 } },
+            tooltip: { callbacks: { label: (c) => { const t = c.dataset.data.reduce((a,b)=>a+b,0); return ` ${c.label}: ${c.parsed.toLocaleString('es-ES')} (${((c.parsed/t)*100).toFixed(1)}%)`; } } }
           }
         }
-      }
-    });
+      });
+    } else {
+      if (typesSection) typesSection.querySelector('h2').textContent = 'Tipo de emergencia';
+      const counts = countBy(normalized, n => n.tipo);
+      const labels = Object.keys(counts).map(k => TYPE_LABELS[k] ?? k);
+      const data   = Object.keys(counts).map(k => counts[k]);
+      const colors = Object.keys(counts).map(k => TYPE_COLORS[k] ?? '#94a3b8');
+
+      destroyChart('types');
+      const ctx = document.getElementById('chart-types').getContext('2d');
+      charts['types'] = new Chart(ctx, {
+        type: 'doughnut',
+        data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor: '#fff', hoverOffset: 8 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: {
+            legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12, boxWidth: 12 } },
+            tooltip: { callbacks: { label: (ctx) => { const total = ctx.dataset.data.reduce((a,b)=>a+b,0); const pct=((ctx.parsed/total)*100).toFixed(1); return ` ${ctx.label}: ${ctx.parsed.toLocaleString('es-ES')} (${pct}%)`; } } }
+          }
+        }
+      });
+    }
   }
 
-  function renderSubtipos(features, type) {
-    const counts = countBy(features, p => p.subtipo);
-    const top10 = topN(counts, 10).reverse();
+  function renderSubtipos(normalized, type) {
+    const subtitulo = document.getElementById('subtipos-label');
     const palette = type === 'RESCATES' ? PALETTE_RED : PALETTE_BLUE;
+
+    let top10;
+    if (type === 'RESCATES') {
+      // For RESCATES show top destinations by total persons rescued
+      if (subtitulo) subtitulo.textContent = 'Top destinos por personas rescatadas';
+      const map = {};
+      for (const n of normalized) {
+        const k = n.subtipo;
+        if (!k) continue;
+        map[k] = (map[k] || 0) + n.rescued;
+      }
+      top10 = Object.entries(map).sort((a,b) => b[1]-a[1]).slice(0, 10).reverse();
+    } else {
+      if (subtitulo) subtitulo.textContent = 'Top 10 subtipos';
+      const counts = countBy(normalized, n => n.subtipo);
+      top10 = topN(counts, 10).reverse();
+    }
 
     destroyChart('subtipos');
     const ctx = document.getElementById('chart-subtipos').getContext('2d');
@@ -285,10 +355,21 @@ const years = Array.from({ length: 10 }, (_, i) => currentYear - i).reverse();
     });
   }
 
-  function renderCenters(features, type) {
-    const counts = countBy(features, p => p.centro);
-    const top12 = topN(counts, 12).reverse();
+  function renderCenters(normalized, type) {
     const palette = type === 'RESCATES' ? PALETTE_RED : PALETTE_BLUE;
+    let top12;
+    if (type === 'RESCATES') {
+      // rank by total rescued persons, not incident count
+      const map = {};
+      for (const n of normalized) {
+        if (!n.centro) continue;
+        map[n.centro] = (map[n.centro] || 0) + n.rescued;
+      }
+      top12 = Object.entries(map).sort((a,b)=>b[1]-a[1]).slice(0,12).reverse();
+    } else {
+      const counts = countBy(normalized, n => n.centro);
+      top12 = topN(counts, 12).reverse();
+    }
 
     destroyChart('centers');
     const ctx = document.getElementById('chart-centers').getContext('2d');
@@ -399,11 +480,14 @@ const years = Array.from({ length: 10 }, (_, i) => currentYear - i).reverse();
     statusEl.textContent = `${features.length.toLocaleString('es-ES')} registros · ${type} ${year}`;
     statusEl.className = 'rounded-2xl bg-emerald-100 px-4 py-2.5 text-sm text-emerald-700 font-medium';
 
-    renderKPIs(features, type);
-    renderMonthly(features, type);
-    renderTypes(features);
-    renderSubtipos(features, type);
-    renderCenters(features, type);
+    // Normalise all features to a unified schema
+    const normalized = features.map(f => normalize(f.properties));
+
+    renderKPIs(normalized, type);
+    renderMonthly(normalized, type);
+    renderTypes(normalized, type);
+    renderSubtipos(normalized, type);
+    renderCenters(normalized, type);
   }
 
   // Init
