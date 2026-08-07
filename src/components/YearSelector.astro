@@ -3,11 +3,11 @@ const { id = 'year-select', year, years } = Astro.props;
 ---
 
 <section class="w-[8rem]">
-  <label for={id} class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600">Año</label>
+  <label for={id} class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600 dark:text-sky-400">Año</label>
   <div class="relative mt-2">
     <select
       id={id}
-      class="appearance-none w-full rounded-[1.75rem] border border-slate-300 bg-white px-5 py-3 pr-11 text-sm font-semibold text-slate-900 shadow-sm outline-none transition hover:border-slate-400 focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
+      class="appearance-none w-full rounded-[1.75rem] border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-5 py-3 pr-11 text-sm font-semibold text-slate-900 dark:text-slate-100 shadow-sm outline-none transition hover:border-slate-400 dark:hover:border-slate-500 focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
       aria-label="Año de emergencias"
     >
       {years.map((item: string) => (
@@ -15,7 +15,7 @@ const { id = 'year-select', year, years } = Astro.props;
       ))}
     </select>
 
-    <span class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-slate-500">
+    <span class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-slate-500 dark:text-slate-400">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4">
         <path d="M6 9l6 6 6-6" />
       </svg>
