@@ -103,7 +103,7 @@ const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reve
       yearSelect.value = defaultYear;
       return defaultYear;
     }
-
+    
     for (const y of available) {
       const opt = document.createElement('option');
       opt.value = String(y);
