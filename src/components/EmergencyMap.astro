@@ -23,9 +23,8 @@ const i18nMap = {
   popupRescue:    t('map.popup.rescue'),
   popupEmergency: t('map.popup.emergency'),
   geojsonLink:    t('map.geojson.link'),
-  darkTile:  'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
   lightTile: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-  tileAttrib: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+  tileAttrib: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
 };
 ---
 
@@ -51,7 +50,7 @@ const i18nMap = {
             </span>
           </div>
         </section>
-        <YearSelector year={year} years={years} />
+        <YearSelector year={year} years={years} lang={lang} />
       </div>
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3 text-sm sm:justify-end">
@@ -79,7 +78,6 @@ const i18nMap = {
   let currentLayer = null;
   let map = null;
   let tileLayer = null;
-  const isDark = () => document.documentElement.classList.contains('dark');
   let yearSelect = null;
   let typeSelect = null;
   let defaultYear = String(new Date().getFullYear());
@@ -132,6 +130,15 @@ const i18nMap = {
     return sel;
   }
 
+  function escapeHtml(str) {
+    return String(str)
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+  }
+
   function pointLayerOptions() {
     return {
       pointToLayer(feature, latlng) {
@@ -153,11 +160,11 @@ const i18nMap = {
         };
         const rows = Object.entries(props)
           .filter(([key, value]) => value !== null && value !== undefined && String(value).trim() !== '')
-          .map(([key, value]) => `<tr><th style="text-align:left; padding:2px 6px; white-space:nowrap;">${formatLabel(key)}</th><td style="padding:2px 6px;">${String(value)}</td></tr>`)
+          .map(([key, value]) => `<tr><th style="text-align:left; padding:2px 6px; white-space:nowrap;">${escapeHtml(formatLabel(key))}</th><td style="padding:2px 6px;">${escapeHtml(value)}</td></tr>`)
           .join('');
         const popupContent = `
           <div style="max-width:340px; min-width:280px; font-size:14px; line-height:1.4;">
-            <strong style="display:block; margin-bottom:0.4rem;font-size:1.5rem;">${title}</strong>
+            <strong style="display:block; margin-bottom:0.4rem;font-size:1.5rem;">${escapeHtml(title)}</strong>
             <table style="border-collapse:collapse; width:100%;">
               ${rows}
             </table>
@@ -206,7 +213,19 @@ const i18nMap = {
       }
 
       if (currentLayer) map.removeLayer(currentLayer);
-      currentLayer = L.geoJSON(data, pointLayerOptions()).addTo(map);
+      const geoLayer = L.geoJSON(data, pointLayerOptions());
+      if (typeof L.markerClusterGroup === 'function') {
+        const clusterGroup = L.markerClusterGroup({
+          chunkedLoading: true,
+          maxClusterRadius: 45,
+          spiderfyOnMaxZoom: true,
+          showCoverageOnHover: false,
+        });
+        clusterGroup.addLayer(geoLayer);
+        currentLayer = clusterGroup.addTo(map);
+      } else {
+        currentLayer = geoLayer.addTo(map);
+      }
       map.fitBounds(spainBounds, { padding: [36, 36], maxZoom: 6 });
       statusElement.textContent = I18N.loaded.replace('{count}', data.features?.length ?? 0).replace('{type}', currentType).replace('{year}', yearValue);
     } catch (error) {
@@ -227,21 +246,8 @@ const i18nMap = {
     defaultYear = mapContainer.dataset.year || defaultYear;
     map = L.map(mapContainer);
 
-    function buildTileLayer() {
-      const url = isDark() ? I18N.darkTile : I18N.lightTile;
-      return L.tileLayer(url, { attribution: I18N.tileAttrib, maxZoom: 18 });
-    }
-
-    tileLayer = buildTileLayer();
+    tileLayer = L.tileLayer(I18N.lightTile, { attribution: I18N.tileAttrib, maxZoom: 18 });
     tileLayer.addTo(map);
-
-    // Swap tile layer when dark mode is toggled
-    const observer = new MutationObserver(() => {
-      if (tileLayer) map.removeLayer(tileLayer);
-      tileLayer = buildTileLayer();
-      tileLayer.addTo(map);
-    });
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
     map.whenReady(() => {
       window.requestAnimationFrame(() => {
@@ -256,8 +262,8 @@ const i18nMap = {
     function updateFullscreenButton(active) {
       if (!fullscreenToggle) return;
       const icon = active
-        ? '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18" /><path d="M6 6l12 12" />'
-        : '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5h4" /><path d="M20 15v4h-4" />'
+        ? '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18" /><path d="M6 6l12 12" /></svg>'
+        : '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5h4" /><path d="M20 15v4h-4" /><path d="M20 5l-6 6" /><path d="M4 19l6-6" /></svg>';
       fullscreenToggle.innerHTML = icon;
       fullscreenToggle.setAttribute('aria-label', active ? I18N.fullscreenClose : I18N.fullscreenOpen);
     }
@@ -274,10 +280,10 @@ const i18nMap = {
       if (event.target instanceof HTMLSelectElement) loadGeoJson(event.target.value);
     });
 
-    typeSelect?.addEventListener('change', async (event) => {
+    typeSelect?.addEventListener('change', (event) => {
       if (event.target instanceof HTMLSelectElement) {
         const preserveYear = yearSelect?.value || defaultYear;
-        const selected = await updateYearSelectForType(event.target.value, preserveYear);
+        const selected = updateYearSelectForType(event.target.value, preserveYear);
         loadGeoJson(selected);
       }
     });
@@ -286,7 +292,7 @@ const i18nMap = {
       try {
         const initialType = (typeSelect?.value) || currentType;
         currentType = initialType;
-        const initialYear = await updateYearSelectForType(currentType, defaultYear);
+        const initialYear = updateYearSelectForType(currentType, defaultYear);
         await loadGeoJson(initialYear);
       } catch (_) {
         statusElement.textContent = I18N.errorInit;

@@ -50,6 +50,31 @@
   font: inherit;
 }
 
+/* Dark mode leaflet tiles (free OSM, no API key required) */
+.dark .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+}
+
+/* Dark mode leaflet controls & attribution */
+.dark .leaflet-control-zoom a {
+  background-color: #1e293b;
+  color: #f1f5f9;
+  border-color: #334155;
+}
+
+.dark .leaflet-control-zoom a:hover {
+  background-color: #334155;
+}
+
+.dark .leaflet-control-attribution {
+  background: rgba(15, 23, 42, 0.8);
+  color: #94a3b8;
+}
+
+.dark .leaflet-control-attribution a {
+  color: #38bdf8;
+}
+
 /* Dark mode leaflet popup */
 .dark .leaflet-popup-content-wrapper,
 .dark .leaflet-popup-tip {

@@ -1,16 +1,23 @@
 ---
-const { id = 'year-select', year, years } = Astro.props;
+import { useTranslations, type Lang } from '../i18n/index';
+const { id = 'year-select', year, years, lang = 'es' } = Astro.props as {
+  id?: string;
+  year: number | string;
+  years: (number | string)[];
+  lang?: Lang;
+};
+const t = useTranslations(lang);
 ---
 
 <section class="w-[8rem]">
-  <label for={id} class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600 dark:text-sky-400">Año</label>
+  <label for={id} class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600 dark:text-sky-400">{t('map.select.year')}</label>
   <div class="relative mt-2">
     <select
       id={id}
       class="appearance-none w-full rounded-[1.75rem] border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-5 py-3 pr-11 text-sm font-semibold text-slate-900 dark:text-slate-100 shadow-sm outline-none transition hover:border-slate-400 dark:hover:border-slate-500 focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
-      aria-label="Año de emergencias"
+      aria-label={t('map.select.year')}
     >
-      {years.map((item: string) => (
+      {years.map((item) => (
         <option value={item} selected={String(item) === String(year)}>{item}</option>
       ))}
     </select>

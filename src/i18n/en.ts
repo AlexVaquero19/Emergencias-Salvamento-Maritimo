@@ -8,6 +8,7 @@ export const en: Record<TranslationKey, string> = {
   'nav.stats':          'Statistics',
   'lang.switch':        'Español',
   'lang.switch.label':  'Switch to Spanish',
+  'theme.toggle.label': 'Toggle light/dark theme',
 
   // ── Footer ───────────────────────────────────────────────────────────────
   'footer.text': 'This dashboard displays the locations of Maritime Rescue Emergencies and Rescues, loaded from official GeoJSON files. Original data from',

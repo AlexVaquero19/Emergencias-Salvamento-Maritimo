@@ -6,6 +6,7 @@ export const es = {
   'nav.stats':          'Estadísticas',
   'lang.switch':        'English',
   'lang.switch.label':  'Cambiar a inglés',
+  'theme.toggle.label': 'Cambiar tema claro/oscuro',
 
   // ── Footer ───────────────────────────────────────────────────────────────
   'footer.text': 'Este dashboard muestra las ubicaciones de Emergencias y Rescates de Salvamento Marítimo, cargadas desde los ficheros GeoJSON oficiales. Los datos originales proceden de',
