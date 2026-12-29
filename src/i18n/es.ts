@@ -55,7 +55,7 @@ export const es = {
   'stats.kpi.total':        'Total incidentes',
   'stats.kpi.rescued':      'Personas rescatadas',
   'stats.kpi.rescued.rescates': 'Personas rescatadas',
-  'stats.kpi.rescued.emergencias': 'Personas rescatadas/afectadas',
+  'stats.kpi.rescued.emergencias': 'Personas rescatadas / afectadas',
   'stats.kpi.type':         'Tipo más frecuente',
   'stats.kpi.type.rescates': 'Destino más frecuente',
   'stats.kpi.center':       'Centro más activo',
