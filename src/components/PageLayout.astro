@@ -46,86 +46,114 @@ const descKey = activePage === 'stats' ? 'stats.page.description' : 'map.page.de
         if (storedLang === 'en' || storedLang === 'es') {
           document.documentElement.lang = storedLang;
         }
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistrations().then(function(regs) {
+            if (!regs.length) return;
+            Promise.all(regs.map(function(r) { return r.unregister(); })).then(function() {
+              if ('caches' in window) {
+                caches.keys().then(function(keys) {
+                  keys.forEach(function(k) { caches.delete(k); });
+                });
+              }
+            });
+          });
+        }
       })();
     </script>
   </head>
-  <body class="min-h-full bg-[var(--bg-page)]">
-    <main class="mx-auto min-h-screen lg:px-24 px-3 py-6">
-      <header class="mb-6 overflow-hidden rounded-4xl border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-800/90 px-6 py-4 shadow-glow backdrop-blur-md">
-        <div class="flex items-center justify-between gap-4">
-          <div class="inline-flex items-center gap-2 rounded-full bg-sky-100 dark:bg-sky-900/60 px-4 py-2 text-sm font-semibold text-sky-700 dark:text-sky-300">
-            <span class="h-2.5 w-2.5 rounded-full bg-sky-500"></span>
-            <span data-i18n="header.badge">{t('header.badge')}</span>
-          </div>
-          <!-- Right controls: dark toggle + lang switch -->
-          <div class="flex items-center gap-2">
-            <!-- Dark mode toggle -->
-            <button
-              id="theme-toggle"
-              aria-label={t('theme.toggle.label')}
-              data-i18n-aria-label="theme.toggle.label"
-              class="inline-flex items-center justify-center h-9 w-9 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm transition hover:bg-slate-50 dark:hover:bg-slate-700"
+  <body class={activePage === 'map' ? 'h-screen overflow-hidden flex flex-col bg-white dark:bg-slate-950 text-slate-950 dark:text-slate-100' : 'min-h-full bg-white dark:bg-slate-950 text-slate-950 dark:text-slate-100'}>
+    <!-- Slim flat sticky navbar -->
+    <header class="sticky top-0 z-40 w-full border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md">
+      <div class="flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-6">
+        <div class="flex items-center gap-4 min-w-0">
+          <a href={`${base}/`} class="flex items-center gap-2.5 min-w-0">
+            <span class="h-2.5 w-2.5 flex-none rounded-full bg-sky-500"></span>
+            <h1 class="truncate text-base font-semibold tracking-tight text-slate-950 dark:text-white sm:text-lg" data-i18n="header.title">{t('header.title')}</h1>
+          </a>
+          <nav class="hidden sm:flex items-center gap-1 ml-2" aria-label={activePage === 'map' ? t('nav.map') : t('nav.stats')} data-i18n-aria-label={activePage === 'map' ? 'nav.map' : 'nav.stats'}>
+            <a
+              href={`${base}/`}
+              class={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${activePage === 'map' ? 'bg-slate-950 dark:bg-white text-white dark:text-slate-950' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-950 dark:hover:text-white'}`}
+              aria-current={activePage === 'map' ? 'page' : undefined}
             >
-              <!-- Sun (shown in dark mode) -->
-              <svg id="icon-sun" class="h-4 w-4 text-amber-500 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
-                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
-                <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
-                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
               </svg>
-              <!-- Moon (shown in light mode) -->
-              <svg id="icon-moon" class="h-4 w-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-              </svg>
-            </button>
-            <!-- Language toggle -->
-            <button
-              id="lang-toggle"
-              type="button"
-              aria-label={t('lang.switch.label')}
-              data-i18n-aria-label="lang.switch.label"
-              class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-sm transition hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer"
+              <span data-i18n="nav.map">{t('nav.map')}</span>
+            </a>
+            <a
+              href={`${base}/estadisticas/`}
+              class={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${activePage === 'stats' ? 'bg-slate-950 dark:bg-white text-white dark:text-slate-950' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-950 dark:hover:text-white'}`}
+              aria-current={activePage === 'stats' ? 'page' : undefined}
             >
-              <svg class="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10" />
+                <line x1="12" y1="20" x2="12" y2="4" />
+                <line x1="6" y1="20" x2="6" y2="14" />
               </svg>
-              <span data-i18n="lang.switch">{t('lang.switch')}</span>
-            </button>
-          </div>
+              <span data-i18n="nav.stats">{t('nav.stats')}</span>
+            </a>
+          </nav>
         </div>
-        <h1 class="mt-2 text-4xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-5xl" data-i18n="header.title">{t('header.title')}</h1>
-        <p class="mt-2 text-lg leading-8 text-slate-600 dark:text-slate-400" data-i18n={descKey}>{description}</p>
-        <!-- Navigation tabs -->
-        <nav class="mt-5 flex gap-2" aria-label={activePage === 'map' ? t('nav.map') : t('nav.stats')} data-i18n-aria-label={activePage === 'map' ? 'nav.map' : 'nav.stats'}>
-          <a
-            href={`${base}/`}
-            class={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition-colors ${activePage === 'map' ? 'bg-slate-950 dark:bg-white text-white dark:text-slate-950' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'}`}
-            aria-current={activePage === 'map' ? 'page' : undefined}
+
+        <!-- Right controls: dark toggle + lang switch -->
+        <div class="flex items-center gap-2 flex-none">
+          <button
+            id="theme-toggle"
+            aria-label={t('theme.toggle.label')}
+            data-i18n-aria-label="theme.toggle.label"
+            class="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+            <svg id="icon-sun" class="h-4 w-4 text-amber-500 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+              <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
             </svg>
-            <span data-i18n="nav.map">{t('nav.map')}</span>
-          </a>
-          <a
-            href={`${base}/estadisticas/`}
-            class={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition-colors ${activePage === 'stats' ? 'bg-slate-950 dark:bg-white text-white dark:text-slate-950' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'}`}
-            aria-current={activePage === 'stats' ? 'page' : undefined}
+            <svg id="icon-moon" class="h-4 w-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </button>
+          <button
+            id="lang-toggle"
+            type="button"
+            aria-label={t('lang.switch.label')}
+            data-i18n-aria-label="lang.switch.label"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="18" y1="20" x2="18" y2="10" />
-              <line x1="12" y1="20" x2="12" y2="4" />
-              <line x1="6" y1="20" x2="6" y2="14" />
+            <svg class="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
             </svg>
-            <span data-i18n="nav.stats">{t('nav.stats')}</span>
-          </a>
-        </nav>
-      </header>
+            <span data-i18n="lang.switch">{t('lang.switch')}</span>
+          </button>
+        </div>
+      </div>
+      <!-- Mobile nav -->
+      <nav class="flex sm:hidden items-center gap-1 border-t border-slate-100 dark:border-slate-800 px-4 py-2" aria-label={activePage === 'map' ? t('nav.map') : t('nav.stats')} data-i18n-aria-label={activePage === 'map' ? 'nav.map' : 'nav.stats'}>
+        <a
+          href={`${base}/`}
+          class={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${activePage === 'map' ? 'bg-slate-950 dark:bg-white text-white dark:text-slate-950' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+          aria-current={activePage === 'map' ? 'page' : undefined}
+        >
+          <span data-i18n="nav.map">{t('nav.map')}</span>
+        </a>
+        <a
+          href={`${base}/estadisticas/`}
+          class={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${activePage === 'stats' ? 'bg-slate-950 dark:bg-white text-white dark:text-slate-950' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+          aria-current={activePage === 'stats' ? 'page' : undefined}
+        >
+          <span data-i18n="nav.stats">{t('nav.stats')}</span>
+        </a>
+      </nav>
+    </header>
+
+    <main class={activePage === 'map' ? 'flex-1 min-h-0 flex flex-col w-full' : 'w-full px-6 sm:px-10 lg:px-14 py-8'}>
       <slot />
-      <footer class="mt-12 rounded-[28px] border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 p-6 text-sm text-slate-500 dark:text-slate-400 shadow-glow backdrop-blur-md">
-        <p>&copy; Alejandro Vaquero Toba<br/><span data-i18n="footer.text">{t('footer.text')}</span> <a href="https://datos.salvamentomaritimo.es" target="_blank" rel="noreferrer noopener" class="text-sky-600 dark:text-sky-400 underline">datos.salvamentomaritimo.es</a>.</p>
-      </footer>
     </main>
+
+    <footer class="w-full border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 sm:px-6 py-4 text-xs text-slate-500 dark:text-slate-400">
+      <p>&copy; Alejandro Vaquero Toba · <span data-i18n="footer.text">{t('footer.text')}</span> <a href="https://datos.salvamentomaritimo.es" target="_blank" rel="noreferrer noopener" class="text-sky-600 dark:text-sky-400 underline">datos.salvamentomaritimo.es</a>.</p>
+    </footer>
 
     <!-- Dark mode & language toggle script -->
     <script>
