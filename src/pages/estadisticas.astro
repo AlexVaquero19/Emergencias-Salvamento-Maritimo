@@ -1,51 +1,51 @@
 ---
-import PageLayout from '../../components/PageLayout.astro';
-import { useTranslations, type Lang } from '../../i18n/index';
+import PageLayout from '../components/PageLayout.astro';
+import { useTranslations, defaultLang, type Lang } from '../i18n/index';
 
-export function getStaticPaths() {
-  return [{ params: { lang: 'es' } }, { params: { lang: 'en' } }];
-}
-
-const { lang } = Astro.params as { lang: Lang };
+const lang: Lang = defaultLang;
 const t = useTranslations(lang);
 
 const currentYear = new Date().getFullYear();
 const years = Array.from({ length: 10 }, (_, i) => currentYear - i).reverse();
 
-// Serialise all needed translations to inject into the client script
-const i18nClient = {
-  months:       t('months').split(','),
-  incidents:    t('stats.chart.incidents'),
-  emergencias:  t('stats.chart.emergencias.label'),
-  rescates:     t('stats.chart.rescates.label'),
-  compLoading:  t('stats.comparison.loading'),
-  compLoaded:   t('stats.comparison.loaded'),
-  statusLoading: t('stats.status.loading'),
-  statusNodata:  t('stats.status.nodata'),
-  statusLoaded:  t('stats.status.loaded'),
-  kpiRescuedEmg: t('stats.kpi.rescued.emergencias'),
-  kpiRescuedRes: t('stats.kpi.rescued.rescates'),
-  kpiTypeEmg:    t('stats.kpi.type'),
-  kpiTypeRes:    t('stats.kpi.type.rescates'),
-  typesLabelEmg: t('stats.chart.types'),
-  typesLabelRes: t('stats.chart.types.rescates'),
-  subtitLabelEmg: t('stats.chart.subtipos'),
-  subtitLabelRes: t('stats.chart.subtipos.rescates'),
-  typeLabels: {
-    'SALVAMENTO-MARITIMO':     t('type.SALVAMENTO-MARITIMO'),
-    'SEGURIDAD-MARITIMA':      t('type.SEGURIDAD-MARITIMA'),
-    'SERVICIO-COMPLEMENTARIO': t('type.SERVICIO-COMPLEMENTARIO'),
-    'MEDIO-AMBIENTE':          t('type.MEDIO-AMBIENTE'),
-  },
-  locale: lang === 'en' ? 'en-GB' : 'es-ES',
-  dark: {
-    gridColor:  '#334155',
-    tickColor:  '#94a3b8',
-    legendColor:'#cbd5e1',
-    tooltipBg:  '#1e293b',
-    tooltipColor:'#f1f5f9',
-  },
+// Serialise translations for both languages to inject into the client script
+const buildI18nClient = (l: Lang) => {
+  const tr = useTranslations(l);
+  return {
+    months:       tr('months').split(','),
+    incidents:    tr('stats.chart.incidents'),
+    emergencias:  tr('stats.chart.emergencias.label'),
+    rescates:     tr('stats.chart.rescates.label'),
+    compLoading:  tr('stats.comparison.loading'),
+    compLoaded:   tr('stats.comparison.loaded'),
+    statusLoading: tr('stats.status.loading'),
+    statusNodata:  tr('stats.status.nodata'),
+    statusLoaded:  tr('stats.status.loaded'),
+    kpiRescuedEmg: tr('stats.kpi.rescued.emergencias'),
+    kpiRescuedRes: tr('stats.kpi.rescued.rescates'),
+    kpiTypeEmg:    tr('stats.kpi.type'),
+    kpiTypeRes:    tr('stats.kpi.type.rescates'),
+    typesLabelEmg: tr('stats.chart.types'),
+    typesLabelRes: tr('stats.chart.types.rescates'),
+    subtitLabelEmg: tr('stats.chart.subtipos'),
+    subtitLabelRes: tr('stats.chart.subtipos.rescates'),
+    typeLabels: {
+      'SALVAMENTO-MARITIMO':     tr('type.SALVAMENTO-MARITIMO'),
+      'SEGURIDAD-MARITIMA':      tr('type.SEGURIDAD-MARITIMA'),
+      'SERVICIO-COMPLEMENTARIO': tr('type.SERVICIO-COMPLEMENTARIO'),
+      'MEDIO-AMBIENTE':          tr('type.MEDIO-AMBIENTE'),
+    },
+    locale: l === 'en' ? 'en-GB' : 'es-ES',
+    dark: {
+      gridColor:  '#334155',
+      tickColor:  '#94a3b8',
+      legendColor:'#cbd5e1',
+      tooltipBg:  '#1e293b',
+      tooltipColor:'#f1f5f9',
+    },
+  };
 };
+const i18nAll = { es: buildI18nClient('es'), en: buildI18nClient('en') };
 ---
 <PageLayout
   title={t('stats.page.title')}
@@ -62,11 +62,11 @@ const i18nClient = {
     <div class="rounded-[28px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 shadow-sm shadow-glow">
       <div class="flex flex-wrap items-end gap-4">
         <div>
-          <label for="stats-type" class="block text-xs font-semibold uppercase tracking-[0.3em] text-sky-600 dark:text-sky-400 mb-2">{t('stats.select.type')}</label>
+          <label for="stats-type" class="block text-xs font-semibold uppercase tracking-[0.3em] text-sky-600 dark:text-sky-400 mb-2" data-i18n="stats.select.type">{t('stats.select.type')}</label>
           <div class="relative">
             <select id="stats-type" class="appearance-none rounded-[1.75rem] border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-5 py-2.5 pr-10 text-sm font-semibold text-slate-900 dark:text-slate-100 shadow-sm outline-none transition hover:border-slate-400 focus:border-sky-500 focus:ring-2 focus:ring-sky-200">
-              <option value="EMERGENCIAS" selected>{t('stats.option.emergencias')}</option>
-              <option value="RESCATES">{t('stats.option.rescates')}</option>
+              <option value="EMERGENCIAS" selected data-i18n="stats.option.emergencias">{t('stats.option.emergencias')}</option>
+              <option value="RESCATES" data-i18n="stats.option.rescates">{t('stats.option.rescates')}</option>
             </select>
             <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-500 dark:text-slate-400">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
@@ -74,7 +74,7 @@ const i18nClient = {
           </div>
         </div>
         <div>
-          <label for="stats-year" class="block text-xs font-semibold uppercase tracking-[0.3em] text-sky-600 dark:text-sky-400 mb-2">{t('stats.select.year')}</label>
+          <label for="stats-year" class="block text-xs font-semibold uppercase tracking-[0.3em] text-sky-600 dark:text-sky-400 mb-2" data-i18n="stats.select.year">{t('stats.select.year')}</label>
           <div class="relative">
             <select id="stats-year" class="appearance-none rounded-[1.75rem] border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-5 py-2.5 pr-10 text-sm font-semibold text-slate-900 dark:text-slate-100 shadow-sm outline-none transition hover:border-slate-400 focus:border-sky-500 focus:ring-2 focus:ring-sky-200">
               {years.map((y) => (
@@ -95,7 +95,7 @@ const i18nClient = {
     <!-- KPI Cards -->
     <div id="kpi-grid" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
       <div class="kpi-card rounded-[28px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 shadow-sm shadow-glow">
-        <p class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600 dark:text-sky-400">{t('stats.kpi.total')}</p>
+        <p class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600 dark:text-sky-400" data-i18n="stats.kpi.total">{t('stats.kpi.total')}</p>
         <p id="kpi-total" class="mt-3 text-4xl font-bold text-slate-950 dark:text-white">—</p>
       </div>
       <div class="kpi-card rounded-[28px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 shadow-sm shadow-glow">
@@ -107,7 +107,7 @@ const i18nClient = {
         <p id="kpi-top-type" class="mt-3 text-xl font-bold text-slate-950 dark:text-white leading-tight">—</p>
       </div>
       <div class="kpi-card rounded-[28px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 shadow-sm shadow-glow">
-        <p class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600 dark:text-sky-400">{t('stats.kpi.center')}</p>
+        <p class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600 dark:text-sky-400" data-i18n="stats.kpi.center">{t('stats.kpi.center')}</p>
         <p id="kpi-top-center" class="mt-3 text-xl font-bold text-slate-950 dark:text-white leading-tight">—</p>
       </div>
     </div>
@@ -116,14 +116,14 @@ const i18nClient = {
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
       <!-- Monthly bar chart (wider) -->
       <div class="lg:col-span-3 rounded-[28px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 shadow-sm shadow-glow">
-        <h2 class="text-sm font-semibold uppercase tracking-[0.2em] text-sky-600 dark:text-sky-400">{t('stats.chart.monthly')}</h2>
+        <h2 class="text-sm font-semibold uppercase tracking-[0.2em] text-sky-600 dark:text-sky-400" data-i18n="stats.chart.monthly">{t('stats.chart.monthly')}</h2>
         <div class="mt-4 h-64">
           <canvas id="chart-monthly"></canvas>
         </div>
       </div>
       <!-- Type donut (narrower) -->
       <div id="section-types" class="lg:col-span-2 rounded-[28px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 shadow-sm shadow-glow">
-        <h2 class="text-sm font-semibold uppercase tracking-[0.2em] text-sky-600 dark:text-sky-400">{t('stats.chart.types')}</h2>
+        <h2 class="text-sm font-semibold uppercase tracking-[0.2em] text-sky-600 dark:text-sky-400" data-i18n="stats.chart.types">{t('stats.chart.types')}</h2>
         <div class="mt-4 h-64 flex items-center justify-center">
           <canvas id="chart-types"></canvas>
         </div>
@@ -133,13 +133,13 @@ const i18nClient = {
     <!-- Row 2: Top subtipos + Top centros -->
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <div class="rounded-[28px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 shadow-sm shadow-glow">
-        <h2 id="subtipos-label" class="text-sm font-semibold uppercase tracking-[0.2em] text-sky-600 dark:text-sky-400">{t('stats.chart.subtipos')}</h2>
+        <h2 id="subtipos-label" class="text-sm font-semibold uppercase tracking-[0.2em] text-sky-600 dark:text-sky-400" data-i18n="stats.chart.subtipos">{t('stats.chart.subtipos')}</h2>
         <div class="mt-4 h-80">
           <canvas id="chart-subtipos"></canvas>
         </div>
       </div>
       <div class="rounded-[28px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 shadow-sm shadow-glow">
-        <h2 class="text-sm font-semibold uppercase tracking-[0.2em] text-sky-600 dark:text-sky-400">{t('stats.chart.centers')}</h2>
+        <h2 class="text-sm font-semibold uppercase tracking-[0.2em] text-sky-600 dark:text-sky-400" data-i18n="stats.chart.centers">{t('stats.chart.centers')}</h2>
         <div class="mt-4 h-80">
           <canvas id="chart-centers"></canvas>
         </div>
@@ -149,7 +149,7 @@ const i18nClient = {
     <!-- Row 3: Multi-year comparison -->
     <div class="rounded-[28px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 shadow-sm shadow-glow">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <h2 class="text-sm font-semibold uppercase tracking-[0.2em] text-sky-600 dark:text-sky-400">{t('stats.comparison.title')}</h2>
+        <h2 class="text-sm font-semibold uppercase tracking-[0.2em] text-sky-600 dark:text-sky-400" data-i18n="stats.comparison.title">{t('stats.comparison.title')}</h2>
         <span id="comparison-status" class="text-xs text-slate-500 dark:text-slate-400">{t('stats.comparison.loading')}</span>
       </div>
       <div class="h-72">
@@ -159,10 +159,16 @@ const i18nClient = {
   </div>
 </PageLayout>
 
-<script type="module" define:vars={{ i18nClient }}>
-  const I18N = i18nClient;
+<script type="module" define:vars={{ i18nAll }}>
+  const getCurrentLang = () => (localStorage.getItem('lang') === 'en' ? 'en' : 'es');
+  let I18N = i18nAll[getCurrentLang()];
   const WORKER_URL = 'https://emergency-map-proxy.vaquero-alejandro19.workers.dev';
-  const MONTHS = I18N.months;
+  let MONTHS = I18N.months;
+  window.addEventListener('langchange', (e) => {
+    const next = e.detail?.lang === 'en' ? 'en' : 'es';
+    I18N = i18nAll[next];
+    MONTHS = I18N.months;
+  });
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: 10 }, (_, i) => currentYear - i).reverse();
 

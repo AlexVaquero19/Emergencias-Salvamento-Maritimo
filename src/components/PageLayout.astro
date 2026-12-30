@@ -1,24 +1,25 @@
 ---
 import '../styles/global.css';
-import { useTranslations, getAltLangPath, type Lang } from '../i18n/index';
+import { useTranslations, defaultLang, type Lang } from '../i18n/index';
 
-const { title, description, activePage = 'map', loadLeaflet = true, lang = 'es' } = Astro.props as {
+const { title, description, activePage = 'map', loadLeaflet = true, lang = defaultLang } = Astro.props as {
   title: string;
   description: string;
   activePage?: 'map' | 'stats';
   loadLeaflet?: boolean;
-  lang: Lang;
+  lang?: Lang;
 };
 
 const t = useTranslations(lang);
 const base = '/Emergencias-Salvamento-Maritimo';
-const altPath = getAltLangPath(Astro.url, base);
+const titleKey = activePage === 'stats' ? 'stats.page.title' : 'map.page.title';
+const descKey = activePage === 'stats' ? 'stats.page.description' : 'map.page.description';
 ---
 <html lang={lang} class="min-h-full bg-slate-50 text-slate-950 antialiased">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>{title}</title>
+    <title data-i18n={titleKey}>{title}</title>
     <meta name="description" content={description} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -26,8 +27,6 @@ const altPath = getAltLangPath(Astro.url, base);
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <link rel="alternate" hreflang="es" href={`${base}/es/`} />
-    <link rel="alternate" hreflang="en" href={`${base}/en/`} />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='grad' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%231d4ed8' /%3E%3Cstop offset='100%25' stop-color='%232563eb' /%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='28' fill='url(%23grad)' /%3E%3Ccircle cx='64' cy='64' r='44' fill='none' stroke='%23fff' stroke-width='18' /%3E%3Ccircle cx='64' cy='64' r='20' fill='%23fff' /%3E%3Cpath d='M64 20 L64 44' stroke='%231d4ed8' stroke-width='16' stroke-linecap='round' /%3E%3Cpath d='M64 108 L64 84' stroke='%231d4ed8' stroke-width='16' stroke-linecap='round' /%3E%3Cpath d='M20 64 L44 64' stroke='%231d4ed8' stroke-width='16' stroke-linecap='round' /%3E%3Cpath d='M84 64 L108 64' stroke='%231d4ed8' stroke-width='16' stroke-linecap='round' /%3E%3C/svg%3E" />
     <meta name="theme-color" content="#1d4ed8" />
     {loadLeaflet && <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />}
@@ -35,13 +34,17 @@ const altPath = getAltLangPath(Astro.url, base);
     {loadLeaflet && <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />}
     {loadLeaflet && <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>}
     {loadLeaflet && <script defer src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>}
-    <!-- Prevent flash of wrong theme -->
+    <!-- Prevent flash of wrong theme / language -->
     <script is:inline>
       (function() {
         const stored = localStorage.getItem('theme');
         const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
         if (stored === 'dark' || (!stored && prefersDark)) {
           document.documentElement.classList.add('dark');
+        }
+        const storedLang = localStorage.getItem('lang');
+        if (storedLang === 'en' || storedLang === 'es') {
+          document.documentElement.lang = storedLang;
         }
       })();
     </script>
@@ -52,7 +55,7 @@ const altPath = getAltLangPath(Astro.url, base);
         <div class="flex items-center justify-between gap-4">
           <div class="inline-flex items-center gap-2 rounded-full bg-sky-100 dark:bg-sky-900/60 px-4 py-2 text-sm font-semibold text-sky-700 dark:text-sky-300">
             <span class="h-2.5 w-2.5 rounded-full bg-sky-500"></span>
-            {t('header.badge')}
+            <span data-i18n="header.badge">{t('header.badge')}</span>
           </div>
           <!-- Right controls: dark toggle + lang switch -->
           <div class="flex items-center gap-2">
@@ -60,6 +63,7 @@ const altPath = getAltLangPath(Astro.url, base);
             <button
               id="theme-toggle"
               aria-label={t('theme.toggle.label')}
+              data-i18n-aria-label="theme.toggle.label"
               class="inline-flex items-center justify-center h-9 w-9 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm transition hover:bg-slate-50 dark:hover:bg-slate-700"
             >
               <!-- Sun (shown in dark mode) -->
@@ -75,34 +79,36 @@ const altPath = getAltLangPath(Astro.url, base);
               </svg>
             </button>
             <!-- Language toggle -->
-            <a
-              href={altPath}
+            <button
+              id="lang-toggle"
+              type="button"
               aria-label={t('lang.switch.label')}
-              class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-sm transition hover:bg-slate-50 dark:hover:bg-slate-700"
+              data-i18n-aria-label="lang.switch.label"
+              class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-sm transition hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer"
             >
               <svg class="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
               </svg>
-              {t('lang.switch')}
-            </a>
+              <span data-i18n="lang.switch">{t('lang.switch')}</span>
+            </button>
           </div>
         </div>
-        <h1 class="mt-2 text-4xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-5xl">{t('header.title')}</h1>
-        <p class="mt-2 text-lg leading-8 text-slate-600 dark:text-slate-400">{description}</p>
+        <h1 class="mt-2 text-4xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-5xl" data-i18n="header.title">{t('header.title')}</h1>
+        <p class="mt-2 text-lg leading-8 text-slate-600 dark:text-slate-400" data-i18n={descKey}>{description}</p>
         <!-- Navigation tabs -->
-        <nav class="mt-5 flex gap-2" aria-label={activePage === 'map' ? t('nav.map') : t('nav.stats')}>
+        <nav class="mt-5 flex gap-2" aria-label={activePage === 'map' ? t('nav.map') : t('nav.stats')} data-i18n-aria-label={activePage === 'map' ? 'nav.map' : 'nav.stats'}>
           <a
-            href={`${base}/${lang}/`}
+            href={`${base}/`}
             class={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition-colors ${activePage === 'map' ? 'bg-slate-950 dark:bg-white text-white dark:text-slate-950' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'}`}
             aria-current={activePage === 'map' ? 'page' : undefined}
           >
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
             </svg>
-            {t('nav.map')}
+            <span data-i18n="nav.map">{t('nav.map')}</span>
           </a>
           <a
-            href={`${base}/${lang}/estadisticas/`}
+            href={`${base}/estadisticas/`}
             class={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition-colors ${activePage === 'stats' ? 'bg-slate-950 dark:bg-white text-white dark:text-slate-950' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'}`}
             aria-current={activePage === 'stats' ? 'page' : undefined}
           >
@@ -111,18 +117,51 @@ const altPath = getAltLangPath(Astro.url, base);
               <line x1="12" y1="20" x2="12" y2="4" />
               <line x1="6" y1="20" x2="6" y2="14" />
             </svg>
-            {t('nav.stats')}
+            <span data-i18n="nav.stats">{t('nav.stats')}</span>
           </a>
         </nav>
       </header>
       <slot />
       <footer class="mt-12 rounded-[28px] border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 p-6 text-sm text-slate-500 dark:text-slate-400 shadow-glow backdrop-blur-md">
-        <p>&copy; Alejandro Vaquero Toba<br/>{t('footer.text')} <a href="https://datos.salvamentomaritimo.es" target="_blank" rel="noreferrer noopener" class="text-sky-600 dark:text-sky-400 underline">datos.salvamentomaritimo.es</a>.</p>
+        <p>&copy; Alejandro Vaquero Toba<br/><span data-i18n="footer.text">{t('footer.text')}</span> <a href="https://datos.salvamentomaritimo.es" target="_blank" rel="noreferrer noopener" class="text-sky-600 dark:text-sky-400 underline">datos.salvamentomaritimo.es</a>.</p>
       </footer>
     </main>
 
-    <!-- Dark mode toggle script -->
+    <!-- Dark mode & language toggle script -->
     <script>
+      import { es } from '../i18n/es';
+      import { en } from '../i18n/en';
+
+      const dicts = { es, en } as const;
+      type LangKey = keyof typeof dicts;
+
+      function getLang(): LangKey {
+        const stored = localStorage.getItem('lang');
+        return stored === 'en' ? 'en' : 'es';
+      }
+
+      function applyLang(lang: LangKey) {
+        const dict = dicts[lang];
+        document.documentElement.lang = lang;
+        document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
+          const key = el.dataset.i18n as keyof typeof es;
+          if (key && dict[key] !== undefined) {
+            el.textContent = dict[key];
+          }
+        });
+        document.querySelectorAll<HTMLElement>('[data-i18n-aria-label]').forEach((el) => {
+          const key = el.dataset.i18nAriaLabel as keyof typeof es;
+          if (key && dict[key] !== undefined) {
+            el.setAttribute('aria-label', dict[key]);
+          }
+        });
+        document.querySelectorAll<HTMLElement>('[data-i18n-conj]').forEach((el) => {
+          el.textContent = lang === 'en' ? 'and' : 'y';
+        });
+        window.dispatchEvent(new CustomEvent('langchange', { detail: { lang } }));
+      }
+
+      // Dark mode
       const html = document.documentElement;
       const btn  = document.getElementById('theme-toggle');
       const sun  = document.getElementById('icon-sun');
@@ -134,7 +173,6 @@ const altPath = getAltLangPath(Astro.url, base);
         if (moon) moon.classList.toggle('hidden', dark);
       }
 
-      // Init icons based on current state
       applyTheme(html.classList.contains('dark'));
 
       btn?.addEventListener('click', () => {
@@ -143,9 +181,18 @@ const altPath = getAltLangPath(Astro.url, base);
         localStorage.setItem('theme', isDark ? 'light' : 'dark');
       });
 
-      // Sync when system preference changes (if no stored preference)
       window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
         if (!localStorage.getItem('theme')) applyTheme(e.matches);
+      });
+
+      // Language toggle
+      const langBtn = document.getElementById('lang-toggle');
+      applyLang(getLang());
+
+      langBtn?.addEventListener('click', () => {
+        const next: LangKey = getLang() === 'es' ? 'en' : 'es';
+        localStorage.setItem('lang', next);
+        applyLang(next);
       });
     </script>
   </body>

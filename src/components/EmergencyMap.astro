@@ -9,39 +9,43 @@ const apiUrl = `https://emergency-map-proxy.vaquero-alejandro19.workers.dev/EMER
 const currentYear = new Date().getFullYear();
 const years = Array.from({ length: 10 }, (_, index) => currentYear - index).reverse();
 
-// Serialise translations + dark-mode tile URLs for the client script
-const i18nMap = {
-  loading:        t('map.loading'),
-  nodata:         t('map.status.nodata'),
-  errorCode:      t('map.status.error'),
-  errorInvalid:   t('map.status.errorInvalid'),
-  loaded:         t('map.status.loaded'),
-  errorInit:      t('map.status.errorInit'),
-  noContainer:    t('map.status.noContainer'),
-  fullscreenOpen: t('map.fullscreen.open'),
-  fullscreenClose:t('map.fullscreen.close'),
-  popupRescue:    t('map.popup.rescue'),
-  popupEmergency: t('map.popup.emergency'),
-  geojsonLink:    t('map.geojson.link'),
-  lightTile: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-  tileAttrib: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+// Serialise translations for both languages + tile URLs for the client script
+const buildI18nMap = (l: Lang) => {
+  const tr = useTranslations(l);
+  return {
+    loading:        tr('map.loading'),
+    nodata:         tr('map.status.nodata'),
+    errorCode:      tr('map.status.error'),
+    errorInvalid:   tr('map.status.errorInvalid'),
+    loaded:         tr('map.status.loaded'),
+    errorInit:      tr('map.status.errorInit'),
+    noContainer:    tr('map.status.noContainer'),
+    fullscreenOpen: tr('map.fullscreen.open'),
+    fullscreenClose:tr('map.fullscreen.close'),
+    popupRescue:    tr('map.popup.rescue'),
+    popupEmergency: tr('map.popup.emergency'),
+    geojsonLink:    tr('map.geojson.link'),
+    lightTile: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    tileAttrib: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  };
 };
+const i18nAll = { es: buildI18nMap('es'), en: buildI18nMap('en') };
 ---
 
 <div class="map-fullscreen-wrapper relative rounded-[28px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 shadow-sm shadow-glow">
   <div class="mb-5 flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
     <div class="flex flex-col gap-6 w-auto sm:flex-row sm:items-center sm:gap-6">
       <section class="flex flex-col w-full sm:w-auto">
-        <p id="map-type-label" class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600 dark:text-sky-400">{t('map.type.label')}</p>
-        <p class="mt-3 text-sm text-slate-600 dark:text-slate-400">{t('map.subtitle')}</p>
+        <p id="map-type-label" class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600 dark:text-sky-400" data-i18n="map.type.label">{t('map.type.label')}</p>
+        <p class="mt-3 text-sm text-slate-600 dark:text-slate-400" data-i18n="map.subtitle">{t('map.subtitle')}</p>
       </section>
       <div class="flex flex-row lg:gap-8 gap-4 sm:items-start sm:gap-3">
         <section class="w-[15rem] flex-none">
-          <label for="type-select" class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600 dark:text-sky-400">{t('map.select.type')}</label>
+          <label for="type-select" class="text-xs font-semibold uppercase tracking-[0.3em] text-sky-600 dark:text-sky-400" data-i18n="map.select.type">{t('map.select.type')}</label>
           <div class="relative mt-2">
             <select id="type-select" class="appearance-none w-full rounded-[1.75rem] border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-5 py-3 pr-11 text-sm font-semibold text-slate-900 dark:text-slate-100 shadow-sm outline-none">
-              <option value="EMERGENCIAS" selected>{t('map.option.emergencias')}</option>
-              <option value="RESCATES">{t('map.option.rescates')}</option>
+              <option value="EMERGENCIAS" selected data-i18n="map.option.emergencias">{t('map.option.emergencias')}</option>
+              <option value="RESCATES" data-i18n="map.option.rescates">{t('map.option.rescates')}</option>
             </select>
             <span class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-slate-500 dark:text-slate-400">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4">
@@ -59,7 +63,7 @@ const i18nMap = {
     </div>
   </div>
   <div class="relative">
-    <button id="map-fullscreen-toggle" aria-label={t('map.fullscreen.open')} class="map-fullscreen-button absolute right-4 top-4 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 dark:border-slate-600 bg-white/95 dark:bg-slate-800/95">
+    <button id="map-fullscreen-toggle" aria-label={t('map.fullscreen.open')} data-i18n-aria-label="map.fullscreen.open" class="map-fullscreen-button absolute right-4 top-4 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 dark:border-slate-600 bg-white/95 dark:bg-slate-800/95">
       <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M4 9V5h4" />
         <path d="M20 15v4h-4" />
@@ -71,8 +75,13 @@ const i18nMap = {
   </div>
 </div>
 
-<script type="module" define:vars={{ i18nMap }}>
-  const I18N = i18nMap;
+<script type="module" define:vars={{ i18nAll }}>
+  const getCurrentLang = () => (localStorage.getItem('lang') === 'en' ? 'en' : 'es');
+  let I18N = i18nAll[getCurrentLang()];
+  window.addEventListener('langchange', (e) => {
+    const next = e.detail?.lang === 'en' ? 'en' : 'es';
+    I18N = i18nAll[next];
+  });
   const statusElement = document.getElementById('map-status');
   const geojsonLink = document.getElementById('geojson-link');
   let currentLayer = null;

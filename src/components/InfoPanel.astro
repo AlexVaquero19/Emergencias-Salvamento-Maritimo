@@ -6,28 +6,28 @@ const t = useTranslations(lang);
 
 <details class="group rounded-[28px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm">
   <summary class="flex items-center justify-between gap-4 cursor-pointer px-6 py-3 text-base font-semibold text-slate-950 dark:text-white outline-none transition hover:bg-slate-50 dark:hover:bg-slate-700/60 hover:rounded-[28px] focus-visible:ring-2 focus-visible:ring-sky-300">
-    <span>{t('info.title')}</span>
-    <span class="inline-flex h-10 items-center rounded-full bg-slate-100 dark:bg-slate-700 px-4 text-sm font-medium text-slate-700 dark:text-slate-300 transition group-open:bg-slate-200 dark:group-open:bg-slate-600">
+    <span data-i18n="info.title">{t('info.title')}</span>
+    <span class="inline-flex h-10 items-center rounded-full bg-slate-100 dark:bg-slate-700 px-4 text-sm font-medium text-slate-700 dark:text-slate-300 transition group-open:bg-slate-200 dark:group-open:bg-slate-600" data-i18n="info.toggle">
       {t('info.toggle')}
     </span>
   </summary>
 
   <div class="grid gap-5 border-t border-slate-200 dark:border-slate-700 p-4 text-slate-600 dark:text-slate-400 md:grid-cols-3">
     <article class="rounded-3xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 p-5">
-      <h3 class="text-sm font-semibold text-slate-950 dark:text-white">{t('info.desc.heading')}</h3>
-      <p class="mt-3 text-sm leading-6">{t('info.desc.body')}</p>
+      <h3 class="text-sm font-semibold text-slate-950 dark:text-white" data-i18n="info.desc.heading">{t('info.desc.heading')}</h3>
+      <p class="mt-3 text-sm leading-6" data-i18n="info.desc.body">{t('info.desc.body')}</p>
     </article>
 
     <article class="rounded-3xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 p-5">
-      <h3 class="text-sm font-semibold text-slate-950 dark:text-white">{t('info.source.heading')}</h3>
+      <h3 class="text-sm font-semibold text-slate-950 dark:text-white" data-i18n="info.source.heading">{t('info.source.heading')}</h3>
       <p class="mt-3 text-sm leading-6">
-        {t('info.source.body')} <code class="rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 px-1 py-0.5 text-xs font-medium text-slate-800 dark:text-slate-200">EMERGENCIAS_{year}.geojson</code> {lang === 'es' ? 'y' : 'and'} <code class="rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 px-1 py-0.5 text-xs font-medium text-slate-800 dark:text-slate-200">RESCATES_{year}.geojson</code>. {t('info.source.suffix')}
+        <span data-i18n="info.source.body">{t('info.source.body')}</span> <code class="rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 px-1 py-0.5 text-xs font-medium text-slate-800 dark:text-slate-200">EMERGENCIAS_{year}.geojson</code> <span data-i18n-conj>{lang === 'es' ? 'y' : 'and'}</span> <code class="rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 px-1 py-0.5 text-xs font-medium text-slate-800 dark:text-slate-200">RESCATES_{year}.geojson</code>. <span data-i18n="info.source.suffix">{t('info.source.suffix')}</span>
       </p>
     </article>
 
     <article class="rounded-3xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 p-5">
-      <h3 class="text-sm font-semibold text-slate-950 dark:text-white">{t('info.years.heading')}</h3>
-      <p class="mt-3 text-sm leading-6">{t('info.years.body')}</p>
+      <h3 class="text-sm font-semibold text-slate-950 dark:text-white" data-i18n="info.years.heading">{t('info.years.heading')}</h3>
+      <p class="mt-3 text-sm leading-6" data-i18n="info.years.body">{t('info.years.body')}</p>
     </article>
   </div>
 </details>
